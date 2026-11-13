@@ -41,6 +41,11 @@ Po stažení nových dat (`uv run python download.py`, který zároveň zapíše
 data, nasadí auditované přiřazení oprávnění k úsekům, sestaví
 `data_parking_and_permits.csv` a uloží aktuální tvary úseků do `zones.geojson`. Podrobnosti viz `docs/parking-data-quality-handoff.md`.
 
+**Po každé aktualizaci dat restartujte běžící API** (lokálně i v produkčním kontejneru,
+např. `docker compose restart web`). API drží načtená data v paměti (`lru_cache`), takže
+bez restartu dál ukazuje stará čísla, i když je soubor už nový. `update_data.sh` server
+záměrně nerestartuje, protože běžící server mu nepatří.
+
 ## Web app (Streamlit)
 
 Spuštění:
