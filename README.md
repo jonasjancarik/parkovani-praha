@@ -96,19 +96,16 @@ remains a visual overlay and never replaces API values or CSV exports.
 
 ### City overview
 
-The city overview is the homepage (`/`), opened through the site name; it has no item of its own in the navigation. It needs no filtering: it
-shows the latest citywide number of permits, parking spaces and permits per space
-with the change against the same month a year earlier, the development of permits
-per space (drawn only for zones with data in every month since permits are known,
-so that new zones do not dilute the trend), every district ranked by that ratio, who is parked in the zones by day
-and by night, and an address field that leads to `Okolí adresy`. The sentences on
-the page are written from the data, so they stay correct after each data update.
+The homepage (`/`) compares citywide permits and spaces with the same month
+a year earlier. Its trend follows only sections with spaces in every available
+month since permit reporting began. The explorer link opens that same selection.
+The district ranking includes districts with at least 1,000 paid spaces.
 
-The figures come from `/api/overview` (`web_app/city_overview.py`) and use the
-explorer's default selection, so they match what the explorer shows before any
-filter is changed. Districts with fewer than 1,000 paid-parking spaces are left
-out of the ranking. A yearly change is reported only when the same month of the
-previous year has data.
+`/api/overview` reports the latest measured month and section count (`zones`)
+separately for day and night. Coverage can differ. The overview, explorer and
+address report group carsharing and ecological parking with `Ostatní`.
+Transferable permits already count as visitors. Empty spaces are excluded from
+parked-car shares. Permits per space measure neither occupancy nor unmet demand.
 
 The explorer, called `Vývoj a srovnání` in the navigation, now lives at `/?page=explorer`. Explorer links shared earlier, which
 carry filters but no page name, still open the explorer.

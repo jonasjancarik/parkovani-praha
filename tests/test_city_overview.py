@@ -97,3 +97,30 @@ def test_trend_follows_only_zones_present_since_permits_are_known() -> None:
     assert [row["spaces"] for row in trend["series"]] == [3050, 3050, 3050]
     assert trend["zones"] == 3
     assert trend["share_of_spaces"] == pytest.approx(3050 / 4050)
+
+
+def test_parked_cars_include_all_categories_once_and_exclude_empty_spaces() -> None:
+    from web_app.explorer_analytics import build_overview_analytics
+    from web_app.explorer_data import ExplorerFilters
+
+    frame = overview_sample().assign(
+        carsharing=3, ekologicka=5, ostatni=2, prenosna=4, volna_mista=20,
+        kod_zsj="1", naz_zsj="Test",
+    )
+    day = build_city_overview(frame)["parkers"][0]
+    groups = {g["series"]: g for g in day["groups"]}
+    assert groups["Ostatní"]["value"] == 30
+    assert groups["Rezidenti"]["share"] == pytest.approx(60 / 110)
+    assert sum(g["value"] for g in groups.values()) == 330
+    analytics = build_overview_analytics(frame, ExplorerFilters(cast_dne=("den",)))
+    assert all(r["value"] == 30 for r in analytics["parkers_by_type"] if r["series"] == "Ostatní")
+    others = [r for r in analytics["parker_share_by_district"] if r["series"] == "Ostatní"]
+    assert len(others) == 3
+    assert others[0]["share"] == pytest.approx(10 / 110)
+
+
+def test_no_capacity_has_no_ratio_or_ranking() -> None:
+    payload = build_city_overview(overview_sample().assign(parkovacich_mist_v_zps=0))
+    assert payload["city"] is None
+    assert payload["trend"] is None
+    assert payload["districts"] == []

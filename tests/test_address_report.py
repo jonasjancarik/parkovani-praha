@@ -194,3 +194,9 @@ def test_circle_history_adds_up_zones_in_months_where_all_have_data(data, zone_i
     assert [row["date"] for row in series] == ["2026-06-30", "2026-08-31"]
     assert [(row["permits"], row["spaces"]) for row in series] == [(60, 30), (60, 28)]
     assert series[0]["occupancy"] == 0.9
+
+
+def test_address_counts_other_parked_cars_once(data, zone_index) -> None:
+    payload = report(data.assign(ostatni=2, carsharing=3, ekologicka=5), zone_index)
+    assert payload["reference"]["series"][-1]["parkers"]["ostatni"] == 10
+    assert payload["radius_series"][-1]["parkers"]["ostatni"] == 20

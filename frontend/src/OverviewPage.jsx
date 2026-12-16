@@ -26,7 +26,6 @@ import {
   mergeSmallGroups,
   ratioChangeClause,
   shareOf,
-  yearChangeClause,
 } from "./overviewState.js";
 
 const SLATE = "#667386";
@@ -136,19 +135,16 @@ function TrendSection({ overview }) {
       <div className="overview-text">
         <h2 id="trend-heading">{TREND_HEADINGS[trend] ?? "Kolik oprávnění připadá na jedno místo"}</h2>
         <p>
-          V úsecích, které existují od {since}, počet oprávnění na jedno místo
-          {" "}{ratioChangeClause(first, last)}.
-          {city.compared_with
-            ? ` Za celou Prahu za poslední rok ${yearChangeClause("oprávnění", city.permits_change)}, ${yearChangeClause("parkovacích míst", city.spaces_change)}.`
-            : ""}
+          Od {since} počet oprávnění na místo ve stejných {formatNumber(zones)} úsecích
+          {" "}{ratioChangeClause(first, last)}. V celé Praze dnes připadá na místo
+          {" "}{formatRatio(city.permits_per_space)} oprávnění.
         </p>
         <p>
-          Graf sleduje jen úseky s daty v každém měsíci, aby vývoj nezkreslovalo rozšiřování
-          zón. Je jich {formatNumber(zones)} a mají {formatNumber(spaces)} míst
-          {share != null ? `, tedy ${formatPercent(share)} dnešní kapacity` : ""}. Proto končí
-          na {formatRatio(last)}, zatímco za celou Prahu je to {formatRatio(city.permits_per_space)}.
+          Aby rozšiřování zón nezkreslilo vývoj, graf sleduje jen úseky s místy v každém
+          dostupném měsíci. Mají {formatNumber(spaces)} míst
+          {share != null ? `, tedy ${formatPercent(share)} dnešní kapacity` : ""}.
+          Mezery v čáře označují chybějící údaje.
         </p>
-        <p>Čára se přerušuje v měsících, pro které data chybí.</p>
         <a
           className="overview-link"
           href={explorerHref({ metric: "pressure", start: `${series[0].date.slice(0, 7)}-01`, sameZones: true })}
@@ -174,7 +170,7 @@ function DistrictSection({ overview }) {
   return (
     <section className="overview-section" aria-labelledby="districts-heading">
       <div className="overview-text">
-        <h2 id="districts-heading">Kde je nejtěsněji</h2>
+        <h2 id="districts-heading">Oprávnění na místo podle městské části</h2>
         <p>
           Nejvíc oprávnění na jedno místo je v {districtLocative(highest.district)} ({formatRatio(highest.permits_per_space)}),
           nejméně v {districtLocative(lowest.district)} ({formatRatio(lowest.permits_per_space)}).
@@ -228,12 +224,8 @@ function DistrictSection({ overview }) {
 
 // Labels on the lighter tiles are dark so that they stay readable.
 const LIGHT_TILES = new Set(["#b48b87", "#c2a878"]);
-// Below this share a tile is too low for two lines, so its label goes on one.
-const ONE_LINE_SHARE = 0.08;
 
 function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
-  const oneLineShare = compact ? 0.15 : ONE_LINE_SHARE;
-  const nameMinShare = compact ? 1 : 0.035;
   const otherLabel = other ? PERIOD_LABELS[other.period]?.toLowerCase() : null;
   return {
     animationDurationUpdate: reduceMotion ? 0 : 700,
@@ -277,7 +269,6 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
         rich: {
           share: { fontFamily: "Newsreader, Georgia, serif", fontSize: compact ? 24 : 30, lineHeight: compact ? 28 : 34 },
           name: { fontFamily: "Inter, sans-serif", fontSize: 13, lineHeight: 18 },
-          small: { fontFamily: "Inter, sans-serif", fontSize: 12, lineHeight: 16 },
         },
       },
       data: period.groups.map((group) => ({
@@ -290,13 +281,8 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
         itemStyle: { color: colorOf(group.series) },
         label: {
           color: LIGHT_TILES.has(colorOf(group.series)) ? "#24231f" : "#fffdf8",
-          ...(group.share < oneLineShare
-            ? {
-                // The narrowest tiles only fit the share; the name is in the tooltip.
-                formatter: `{small|${formatPercent(group.share)}${group.share < nameMinShare ? "" : ` ${group.series}`}}`,
-                padding: [8, 10],
-              }
-            : {}),
+          // The adjacent table labels small tiles at every screen size.
+          show: group.share >= (compact ? 0.15 : 0.08),
         },
       })),
     }],
@@ -321,30 +307,20 @@ function ParkerSection({ parkers }) {
     ),
     [period, other, names, reduceMotion, compact],
   );
-  const day = periods.find((row) => row.period === "den");
-  const night = periods.find((row) => row.period === "noc");
-  const dayResidents = shareOf(day, "Rezidenti");
-  const dayVisitors = shareOf(day, "Návštěvníci");
-  const nightResidents = shareOf(night, "Rezidenti");
-  const nightVisitors = shareOf(night, "Návštěvníci");
   return (
     <section className="overview-section" aria-labelledby="parkers-heading">
       <div className="overview-text">
         <h2 id="parkers-heading">Kdo v zónách parkuje</h2>
-        {dayResidents != null && dayVisitors != null ? (
-          <p>
-            Ve dne patří rezidentům {formatPercent(dayResidents)} zaparkovaných aut
-            a návštěvníkům {formatPercent(dayVisitors)}.
-            {nightResidents != null && nightVisitors != null
-              ? ` V noci podíl rezidentů stoupá na ${formatPercent(nightResidents)} a návštěvníků je jen ${formatPercent(nightVisitors)}.`
-              : ""}
+        {periods.map((row) => (
+          <p key={row.period}>
+            {row.period === "den" ? "Denní" : "Noční"} měření za {formatMonth(row.date)}
+            {" "}zahrnuje {formatNumber(row.zones)} úseků.
           </p>
-        ) : null}
+        ))}
         <p>
-          Mezi rezidenty počítáme i ty se sociálním oprávněním, tedy rezidenty se zvýhodněním.
-          Podnikatelé jsou v datech TSK vedeni jako abonenti.
-          Podíly vycházejí z měření obsazenosti za {formatMonth(period.date)}. Když na dlaždici
-          najedete myší nebo klepnete, uvidíte přibližný počet aut a srovnání s druhou částí dne.
+          Ve dne a v noci se neměří vždy na stejných místech.
+          Mezi rezidenty patří i držitelé sociálních oprávnění. Podnikatele TSK označuje
+          jako abonenty. Ostatní zahrnují i carsharing a ekologická oprávnění.
         </p>
       </div>
       <div className="parker-mix">
@@ -519,12 +495,9 @@ export function OverviewPage() {
         <section className="explorer-head overview-head">
           <div className="explorer-title">
             <h1>Parkování v pražských zónách</h1>
-            <p className="subtitle">Kolik je oprávnění, kolik míst a kde je nejtěsněji</p>
             {ready ? (
-              <p className="explainer">
-                V zónách placeného stání je {formatNumber(overview.city.spaces)} parkovacích míst
-                a platí pro ně {formatNumber(overview.city.permits)} parkovacích oprávnění.
-                Údaje za {formatMonth(overview.latest_date)}.
+              <p className="subtitle">
+                {formatMonth(overview.latest_date)} · Počet oprávnění na místo neříká, kolik aut právě parkuje.
               </p>
             ) : null}
           </div>

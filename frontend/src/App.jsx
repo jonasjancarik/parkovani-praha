@@ -657,11 +657,7 @@ export function App() {
         <section className="explorer-head">
           <div className="explorer-title">
             <h1>Vývoj parkování v Praze</h1>
-            <p className="subtitle">Oprávnění, kapacita a tlak v regulovaných zónách</p>
-            <p className="explainer">
-              Sledujte vývoj počtu vydaných oprávnění, dostupné kapacity parkovacích míst
-              a výsledného tlaku. Vyšší hodnota znamená vyšší poptávku po parkování.
-            </p>
+            <p className="subtitle">Porovnejte počty oprávnění a míst v pražských zónách.</p>
           </div>
           <div className="view-tabs" role="tablist" aria-label="Zobrazení dat" onKeyDown={handleTabKeyDown}>
             <button id="view-tab-charts" aria-controls="view-panel" tabIndex={view === "charts" ? 0 : -1} type="button" className={view === "charts" ? "active" : ""} onClick={() => setView("charts")} role="tab" aria-selected={view === "charts"}>Grafy</button>

@@ -20,6 +20,7 @@ from address_logic import (
     weighted_average,
 )
 from constants import POP_MEASURES
+from explorer_data import parker_counts
 from data import (
     clip_to_common_period,
     radius_latest_snapshot,
@@ -54,7 +55,7 @@ RADIUS_COLUMNS = [
     "obsazenost",
     "respektovanost",
 ]
-PARKER_GROUPS = ["rezidentska", "socialni", "vlastnicka", "abonentska", "navstevnici", "volna_mista"]
+PARKER_GROUPS = ["rezidentska", "socialni", "vlastnicka", "abonentska", "navstevnici", "ostatni", "volna_mista"]
 PERMIT_TYPES = list(POP_MEASURES.values())
 
 
@@ -230,7 +231,7 @@ def build_address_report(
     radii = sorted({*COMPARISON_RADII, radius_m})
     widest_hits = zone_index.find_zones_within_radius(point, max(radii))
     nearby_codes = {zone.code for zone, _ in widest_hits} | {reference.code}
-    nearby_full = data[data["kod_useku"].isin(nearby_codes)]
+    nearby_full = parker_counts(data[data["kod_useku"].isin(nearby_codes)])
     nearby = nearby_full[[column for column in RADIUS_COLUMNS if column in nearby_full.columns]]
 
     scopes = {

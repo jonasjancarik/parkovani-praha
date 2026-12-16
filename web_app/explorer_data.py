@@ -123,23 +123,16 @@ def _rounded_or_none(value: object, digits: int = 0) -> int | float | None:
     return round(number) if digits == 0 else round(number, digits)
 
 
-def build_explorer_payload(
-    df: pd.DataFrame,
-    filters: ExplorerFilters,
-    district_limit: int = 5,
-) -> dict:
-    scoped = _filter_rows(df, filters, apply_cast_dne=False)
-    options = explorer_options(df)
-    if scoped.empty:
-        return {
-            "options": options,
-            "filters": filters_to_dict(filters, options),
-            "series": [],
-            "districts": [],
-            "summary": None,
-        }
+def parker_counts(rows: pd.DataFrame) -> pd.DataFrame:
+    """Group small categories once. Transferable permits already count as visitors."""
+    other = [key for key in ("ostatni", "carsharing", "ekologicka") if key in rows]
+    if not other:
+        return rows
+    return rows.assign(ostatni=rows[other].sum(axis=1, min_count=1))
 
-    base = _unique_zone_months(scoped)
+
+def monthly_totals(base: pd.DataFrame) -> pd.DataFrame:
+    """Sum one observation per section and month, preserving missing permits."""
     series = (
         base.groupby("date", as_index=False)[
             ["POP_CELKEM", "parkovacich_mist_v_zps"]
@@ -153,7 +146,40 @@ def build_explorer_payload(
         series["parkovacich_mist_v_zps"]
     )
 
-    latest_date = base["date"].max()
+    return series
+
+
+def monthly_records(series: pd.DataFrame) -> list[dict]:
+    return [
+        {
+            "date": row.date.date().isoformat(),
+            "permits": _rounded_or_none(row.POP_CELKEM),
+            "spaces": round(float(row.parkovacich_mist_v_zps)),
+            "permits_per_space": _rounded_or_none(row.opravneni_na_misto, 3),
+        }
+        for row in series.itertuples(index=False)
+    ]
+
+
+def build_explorer_payload(
+    df: pd.DataFrame,
+    filters: ExplorerFilters,
+    district_limit: int = 5,
+) -> dict:
+    scoped = _filter_rows(df, filters, apply_cast_dne=False)
+    options = explorer_options(df)
+    base = _unique_zone_months(scoped)
+    series = monthly_totals(base)
+    if series.empty:
+        return {
+            "options": options,
+            "filters": filters_to_dict(filters, options),
+            "series": [],
+            "districts": [],
+            "summary": None,
+        }
+
+    latest_date = series["date"].max()
     latest = base[base["date"] == latest_date]
     districts = (
         latest.groupby("mestska_cast", as_index=False)[
@@ -185,15 +211,7 @@ def build_explorer_payload(
     return {
         "options": options,
         "filters": filters_to_dict(filters, options),
-        "series": [
-            {
-                "date": row.date.date().isoformat(),
-                "permits": _rounded_or_none(row.POP_CELKEM),
-                "spaces": round(float(row.parkovacich_mist_v_zps)),
-                "permits_per_space": _rounded_or_none(row.opravneni_na_misto, 3),
-            }
-            for row in series.itertuples(index=False)
-        ],
+        "series": monthly_records(series),
         "districts": [
             {
                 "district": row.mestska_cast,

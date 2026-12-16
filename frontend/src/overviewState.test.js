@@ -13,7 +13,6 @@ import {
   pageFromSearch,
   ratioTrend,
   shareOf,
-  yearChangeClause,
 } from "./overviewState.js";
 
 test("the overview is the first page and older explorer links still open the explorer", () => {
@@ -71,12 +70,6 @@ test("a parker share is looked up by name", () => {
   assert.equal(shareOf(period, "Rezidenti"), 0.6);
   assert.equal(shareOf(period, "Návštěvníci"), null);
   assert.equal(shareOf(undefined, "Rezidenti"), null);
-});
-
-test("a yearly change reads as a rise, a fall, or no change", () => {
-  assert.equal(yearChangeClause("oprávnění", 0.0359).replace(/\s/g, " "), "oprávnění přibylo o 3,6 %");
-  assert.equal(yearChangeClause("parkovacích míst", -0.0023).replace(/\s/g, " "), "parkovacích míst ubylo o 0,2 %");
-  assert.equal(yearChangeClause("parkovacích míst", 0.0001), "parkovacích míst zůstalo stejně");
 });
 
 test("a lasting trend needs the whole series and its last year to agree", () => {

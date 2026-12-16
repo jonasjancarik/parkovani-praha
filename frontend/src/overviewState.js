@@ -96,14 +96,6 @@ export function formatPercentChange(value) {
   return signed(signedPercentFormat, value);
 }
 
-const percentChangeFormat = new Intl.NumberFormat("cs-CZ", { style: "percent", maximumFractionDigits: 1 });
-
-// "oprávnění přibylo o 3,6 %": how a count changed over the year, for use inside a sentence.
-export function yearChangeClause(noun, change) {
-  if (Math.abs(change) < 0.0005) return `${noun} zůstalo stejně`;
-  return `${noun} ${change > 0 ? "přibylo" : "ubylo"} o ${percentChangeFormat.format(Math.abs(change))}`;
-}
-
 export function shareOf(period, series) {
   return period?.groups.find((group) => group.series === series)?.share ?? null;
 }

@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 
 try:
-    from .explorer_data import ExplorerFilters, _filter_rows, canonical_zone_month_rows
+    from .explorer_data import ExplorerFilters, _filter_rows, canonical_zone_month_rows, parker_counts
 except ImportError:  # Streamlit runs modules from web_app as top-level imports.
-    from explorer_data import ExplorerFilters, _filter_rows, canonical_zone_month_rows
+    from explorer_data import ExplorerFilters, _filter_rows, canonical_zone_month_rows, parker_counts
 
 
 PERMIT_TYPES = {
@@ -316,7 +316,9 @@ def build_overview_analytics(
         canonical_zone_month_rows(invariant_scoped),
         invariant_columns,
     )
-    parker_base = _zone_month_values(parker_scoped, list(PARKER_TYPES.values()))
+    parker_base = parker_counts(_zone_month_values(
+        parker_scoped, [*PARKER_TYPES.values(), "carsharing", "ekologicka"]
+    ))
     zsj_months = _zsj_months(base)
     district_pressure = _district_pressure(base)
     return {

@@ -16,6 +16,7 @@ const PARKER_LABELS = {
   vlastnicka: "Vlastníci",
   abonentska: "Podnikatelé",
   navstevnici: "Návštěvníci",
+  ostatni: "Ostatní",
   volna_mista: "Volná místa",
 };
 const PERMIT_LABELS = {
