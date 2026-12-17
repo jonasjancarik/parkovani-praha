@@ -113,11 +113,17 @@ carry filters but no page name, still open the explorer.
 a straight-line radius around the selected address or map point. For a radius of 100–1500 m
 it reports parking spaces, permits per space, occupancy and compliance, the
 development of capacity, the history of permits, occupancy, parkers and permit
-types for all zones in the circle added up (only months with data for every
-zone), every zone in the circle with its own capacity history,
+types across the circle, every zone with its own capacity history,
 the same figures for other radii, and the history of the zone the address lies in.
 The zone list downloads as CSV or GeoJSON, and the page address carries the
 selection, so it can be shared.
+
+In the four combined history charts, internal gaps of up to six months in a
+section's series are estimated. Counts follow the section's relative size
+compared with other sections, while occupancy and compliance are interpolated
+between measurements. The API flags such months as `estimated` in `radius_series`.
+The first two charts use dashed lines for estimates. Longer gaps and months
+outside a section's history are excluded.
 
 The nearest parking section determines which city district is included. The capacity
 total covers the months for which every zone in the circle has data, so a zone that

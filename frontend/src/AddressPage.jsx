@@ -354,6 +354,9 @@ function ReportSections({ report, label, onRadius, socialAsResidents, onSocialAs
             <h2 id="circle-heading">Parkování v okruhu {formatDistance(selection.radius_m)}</h2>
             <p>
               Zobrazujeme jen měsíce s údaji za celý okruh.
+              {report.radius_series.some((row) => row.estimated)
+                ? " Krátké mezery v datech doplňujeme odhadem. V prvních dvou grafech jsou odhady vyznačené čárkovaně."
+                : ""}
             </p>
             <SocialToggle value={socialAsResidents} onChange={onSocialAsResidents} />
           </div>

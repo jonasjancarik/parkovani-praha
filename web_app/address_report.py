@@ -181,25 +181,71 @@ def _reference_series(data: pd.DataFrame, code: str, cast_dne: Optional[str]) ->
     return series
 
 
+MAX_ESTIMATED_GAP_MONTHS = 6
+
+
+def _fill_zone_gaps(rows: pd.DataFrame, sums: list[str], averages: list[str]) -> pd.DataFrame:
+    """Give every zone a row for each month between its first and last record.
+
+    A short hole in a zone's history is estimated and flagged. Counts follow
+    the zones that do have data: the zone keeps its size relative to their total from
+    the months around the hole, so the estimate rises and falls with them.
+    Averages are drawn as a straight line between the months on either side.
+    Longer holes stay empty.
+    """
+    month_end = pd.offsets.MonthEnd()
+    columns = [*sums, *averages]
+    rows = rows.copy()
+    rows[columns] = rows[columns].apply(pd.to_numeric, errors="coerce")
+    known_total = rows.groupby("date")[sums].sum(min_count=1)
+    filled = []
+    for code, zone in rows.groupby("kod_useku"):
+        zone = zone.drop_duplicates(subset=["date"]).set_index("date").sort_index()
+        index = pd.date_range(zone.index.min(), zone.index.max(), freq=month_end)
+        zone = zone.reindex(index)
+        zone.index.name = "date"
+        missing = zone["kod_useku"].isna()
+        zone["kod_useku"] = code
+        zone["estimated"] = False
+        if missing.any():
+            run_id = (missing != missing.shift()).cumsum()
+            run_length = missing.groupby(run_id).transform("sum")
+            fillable = missing & (run_length <= MAX_ESTIMATED_GAP_MONTHS)
+            total = known_total.reindex(index)
+            others = (total[sums] - zone[sums].fillna(0)).where(lambda value: value > 0)
+            ratio = (zone[sums] / others).interpolate(limit_area="inside")
+            zone.loc[fillable, sums] = (ratio * others).loc[fillable]
+            zone.loc[fillable, averages] = zone[averages].interpolate(limit_area="inside").loc[fillable]
+            zone.loc[fillable, "estimated"] = True
+            zone = zone[~missing | fillable]
+        filled.append(zone.reset_index())
+    return pd.concat(filled, ignore_index=True)
+
+
 def _radius_series(data: pd.DataFrame, codes: list[str], cast_dne: Optional[str]) -> list[dict]:
     """Every zone in the circle added up, for the months in which all of them have data.
 
-    A month where one zone is missing is left out, so the totals never jump
-    because a zone joined or dropped out.
+    A zone with a short hole in its history gets the missing months
+    estimated, and those months are flagged. A month where a zone has no data
+    at all is left out, so the totals never jump because a zone joined or
+    dropped out.
     """
     rows = zone_rows_for_cast_dne(data, codes, cast_dne)
     if rows.empty:
         return []
+    sums = [column for column in ["POP_CELKEM", SPACES, *PARKER_GROUPS, *PERMIT_TYPES] if column in rows.columns]
+    averaged = [column for column in ["obsazenost", "respektovanost"] if column in rows.columns]
+    rows = _fill_zone_gaps(rows, sums, averaged)
     zones_per_month = rows.groupby("date")["kod_useku"].nunique()
     complete = zones_per_month[zones_per_month == len(set(codes))].index
     rows = rows[rows["date"].isin(complete)]
-    sums = [column for column in ["POP_CELKEM", SPACES, *PARKER_GROUPS, *PERMIT_TYPES] if column in rows.columns]
     series = []
     for date, month in rows.groupby("date"):
         totals = month[sums].apply(pd.to_numeric, errors="coerce").sum(min_count=1)
         series.append(
             {
                 "date": _iso(date),
+                "estimated": bool(month["estimated"].any()),
                 "permits": _number(totals.get("POP_CELKEM")),
                 "spaces": _number(totals.get(SPACES)),
                 "occupancy": _number(weighted_average(month, "obsazenost", SPACES), 3),

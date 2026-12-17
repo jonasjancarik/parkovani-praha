@@ -187,12 +187,13 @@ def test_search_reports_missing_configuration_and_unknown_address(data, monkeypa
     assert unknown.value.status_code == 404
 
 
-def test_circle_history_adds_up_zones_in_months_where_all_have_data(data, zone_index) -> None:
+def test_circle_history_estimates_a_zone_gap_from_the_other_zones(data, zone_index) -> None:
     series = report(data, zone_index)["radius_series"]
 
-    # P1-B has no row for May and July, so only June and August count.
-    assert [row["date"] for row in series] == ["2026-06-30", "2026-08-31"]
-    assert [(row["permits"], row["spaces"]) for row in series] == [(60, 30), (60, 28)]
+    # P1-B starts in June, so May is left out. Its missing July is estimated.
+    assert [row["date"] for row in series] == ["2026-06-30", "2026-07-31", "2026-08-31"]
+    assert [row["estimated"] for row in series] == [False, True, False]
+    assert [(row["permits"], row["spaces"]) for row in series] == [(60, 30), (60, 31), (60, 28)]
     assert series[0]["occupancy"] == 0.9
 
 

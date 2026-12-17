@@ -73,18 +73,42 @@ function timeOption(rows, lines, { format = formatNumber, fromZero = true, stack
       axisLabel: { ...axisText, formatter: format },
       splitLine: { lineStyle: { color: "#e4dfd5", type: "dashed" } },
     },
-    series: lines.map((line) => ({
-      name: line.name,
-      type: "line",
-      stack: stacked ? "total" : undefined,
-      showSymbol: monthly.length < 3,
-      connectNulls: false,
-      data: monthly.map((row) => [row.date, row[line.key]]),
-      itemStyle: { color: line.color },
-      lineStyle: { color: line.color, width: stacked ? 1.2 : 2.2 },
-      areaStyle: stacked ? { color: line.color, opacity: 0.22 } : undefined,
-      emphasis: { focus: "series" },
-    })),
+    series: lines.flatMap((line) => {
+      const base = {
+        name: line.name,
+        type: "line",
+        showSymbol: monthly.length < 3,
+        connectNulls: false,
+        itemStyle: { color: line.color },
+        lineStyle: { color: line.color, width: stacked ? 1.2 : 2.2 },
+        emphasis: { focus: "series" },
+      };
+      if (stacked || !monthly.some((row) => row.estimated)) {
+        return [{
+          ...base,
+          stack: stacked ? "total" : undefined,
+          data: monthly.map((row) => [row.date, row[line.key]]),
+          areaStyle: stacked ? { color: line.color, opacity: 0.22 } : undefined,
+        }];
+      }
+      // Months with an estimated value are drawn dashed: the dashed line runs
+      // underneath the whole series and the solid one skips those months.
+      return [
+        {
+          ...base,
+          z: 3,
+          tooltip: { show: false },
+          data: monthly.map((row) => [row.date, row.estimated ? null : row[line.key]]),
+        },
+        {
+          ...base,
+          z: 2,
+          showSymbol: false,
+          lineStyle: { ...base.lineStyle, type: "dashed" },
+          data: monthly.map((row) => [row.date, row[line.key]]),
+        },
+      ];
+    }),
   };
 }
 
