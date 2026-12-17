@@ -6,6 +6,7 @@ import {
   defaultFiltersFor,
   initialStateFromSearch,
   minimumFromSearch,
+  queryFor,
   monthEnd,
   monthStart,
   selectionIsAll,
@@ -68,4 +69,12 @@ test("the locality minimum survives sharing without changing global filters", ()
   }
   assert.equal(minimumFromSearch("min_spaces=42"), 50);
   assert.equal(minimumFromSearch(""), 50);
+});
+
+test("districts survive a shared link and are sent together to the API", () => {
+  const districts = ["P02", "P07"];
+  const search = stateToSearch({ ...DEFAULT_FILTERS, districts }, "charts", "pressure");
+  const restored = initialStateFromSearch(search).filters;
+  assert.deepEqual(restored.districts, districts);
+  assert.deepEqual(new URLSearchParams(queryFor(restored)).getAll("district"), districts);
 });

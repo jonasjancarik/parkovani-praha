@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ParkingMapDialog } from "./ParkingMapDialog.jsx";
+import { districtLocative } from "./overviewState.js";
 import { EChart } from "./EChart.jsx";
 import { formatMonth, materializeMonthlyRows, niceAxisMax, spreadLabels } from "./chartData.js";
 import { SOCIAL_NOTE, SOCIAL_OPTIONS, mergeSeries } from "./parkerGroups.js";
@@ -294,7 +295,10 @@ function CompositionSection({ analytics, reduceMotion }) {
     () => motionOption(parkerShareOption(analytics.parker_share_by_district), reduceMotion),
     [analytics.parker_share_by_district, reduceMotion],
   );
-  const districtCount = new Set(analytics.parker_share_by_district.map((row) => row.district)).size;
+  const districts = [...new Set(analytics.parker_share_by_district.map((row) => row.district))];
+  const title = districts.length === 1
+    ? `Kdo parkuje v ${districtLocative(districts[0])}`
+    : "Kdo parkuje v jednotlivých městských částech";
   return (
     <section className="analysis-section composition-section">
       <div className="composition-grid">
@@ -326,14 +330,14 @@ function CompositionSection({ analytics, reduceMotion }) {
         </div>
         <div className="composition-panel parker-composition">
           <AnalysisHeader
-            title="Kdo parkuje v jednotlivých městských částech"
-            subtitle="Nahoře jsou městské části s nejvyšším podílem rezidentů."
+            title={title}
+            subtitle={districts.length > 1 ? "Městské části jsou seřazené podle podílu rezidentů." : null}
           />
           <EChart
             option={parkerOption}
             className="parker-share-chart"
-            style={{ height: 66 + Math.max(districtCount, 1) * PARKER_ROW_HEIGHT }}
-            ariaLabel="Podíly zaparkovaných aut podle skupiny a městské části"
+            style={{ height: 66 + Math.max(districts.length, 1) * PARKER_ROW_HEIGHT }}
+            ariaLabel={title}
           />
         </div>
       </div>
@@ -608,19 +612,21 @@ function PressureAndForecast({ analytics, reduceMotion, minSpaces, onMinimum, on
         </div>
         <div>
           <AnalysisHeader
-            title="Výhled počtu oprávnění na místo"
+            title={districts.length === 1 ? `Výhled počtu oprávnění na místo v ${districtLocative(district)}` : "Výhled počtu oprávnění na místo"}
             subtitle={analytics.forecast.some((row) => row.district === district && row.kind === "Predikce")
               ? "Odhad na další rok prodlužuje trend z vybraného období. Počítáme nejvýše s 24 posledními měřeními."
               : "Pro odhad potřebujeme alespoň dvě měsíční měření."}
           >
-            <label className="forecast-select">
-              <span>Městská část</span>
-              <select value={district} onChange={(event) => setSelectedDistrict(event.target.value)}>
-                {districts.map((value) => <option value={value} key={value}>{districtLabel(value)}</option>)}
-              </select>
-            </label>
+            {districts.length > 1 ? (
+              <label className="forecast-select">
+                <span>Městská část</span>
+                <select value={district} onChange={(event) => setSelectedDistrict(event.target.value)}>
+                  {districts.map((value) => <option value={value} key={value}>{districtLabel(value)}</option>)}
+                </select>
+              </label>
+            ) : null}
           </AnalysisHeader>
-          <EChart option={forecastChart} className="analysis-chart forecast-chart" ariaLabel={`Výhled počtu oprávnění na místo pro ${districtLabel(district)}`} />
+          <EChart option={forecastChart} className="analysis-chart forecast-chart" ariaLabel={district ? `Výhled počtu oprávnění na místo v ${districtLocative(district)}` : "Výhled počtu oprávnění na místo"} />
         </div>
       </div>
     </section>

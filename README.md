@@ -84,6 +84,12 @@ missing months as gaps. `Průměr z 12 měření` adds a trailing average from t
 latest available observations, while retaining those gaps in the trend line. It
 remains a visual overlay and never replaces API values or CSV exports.
 
+The district filter accepts multiple selections. Shared links and `/api/explorer`
+repeat the `district` parameter for each selected district. With no selection the
+table shows the citywide top five. An explicit selection lists all selected
+districts with spaces in the displayed month. The forecast shows one district
+at a time.
+
 ### Locality comparisons
 
 `/api/explorer` groups sections by the text identifier `kod_zsj` after applying

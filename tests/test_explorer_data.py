@@ -164,3 +164,15 @@ def test_same_zones_follow_the_selected_period() -> None:
     )
 
     assert payload["series"][-1]["spaces"] == 200
+
+
+def test_explicit_district_comparison_is_not_limited_to_the_citywide_top_five():
+    codes = tuple(f"P{number:02}" for number in range(1, 8))
+    frame = pd.concat([
+        sample_data().iloc[[2]].assign(kod_useku=code + "-A", mestska_cast=code, POP_CELKEM=i)
+        for i, code in enumerate(codes, start=1)
+    ], ignore_index=True)
+    assert len(build_explorer_payload(frame, ExplorerFilters())["districts"]) == 5
+    selected = build_explorer_payload(frame, ExplorerFilters(districts=codes[:6]))
+    assert [row["district"] for row in selected["districts"]] == list(reversed(codes[:6]))
+    assert selected["summary"]["spaces"] == 600

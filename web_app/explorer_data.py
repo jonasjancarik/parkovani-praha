@@ -191,9 +191,9 @@ def build_explorer_payload(
     districts["opravneni_na_misto"] = (
         districts["POP_CELKEM"] / districts["parkovacich_mist_v_zps"]
     )
-    districts = districts.sort_values("opravneni_na_misto", ascending=False).head(
-        district_limit
-    )
+    districts = districts.sort_values("opravneni_na_misto", ascending=False)
+    if not filters.districts:
+        districts = districts.head(district_limit)
 
     first = series.iloc[0]
     permit_series = series.loc[series["POP_CELKEM"].notna() & (series["POP_CELKEM"] > 0)]

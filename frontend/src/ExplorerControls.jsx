@@ -45,8 +45,8 @@ export function MultiSelect({ label, values, selected, onChange, display }) {
     <div className="filter-control">
       <span className="filter-label">{label}</span>
       <details className="multi-select" ref={menuRef}>
-        <summary>
-          <span className="selection-chips" aria-label={`${label}: ${selected.length ? `${selected.length} vybráno` : "všechny"}`}>
+        <summary aria-label={`${label}: ${selected.length && selected.length < values.length ? selected.map((value) => display?.(value) ?? value).join(", ") : "Všechny"}`}>
+          <span className="selection-chips">
             {selected.length === 0 || selected.length === values.length ? (
               <span className="selection-placeholder">Všechny</span>
             ) : selected.slice(0, 1).map((value) => (
@@ -74,23 +74,6 @@ export function MultiSelect({ label, values, selected, onChange, display }) {
         </div>
       </details>
     </div>
-  );
-}
-
-export function DistrictSelect({ values, selected, onChange }) {
-  return (
-    <label className="filter-control district-select">
-      <span className="filter-label">Městská část</span>
-      <select
-        value={selected[0] ?? ""}
-        onChange={(event) => onChange(event.target.value ? [event.target.value] : [])}
-      >
-        <option value="">Všechny městské části</option>
-        {values.map((value) => (
-          <option key={value} value={value}>{value.replace(/^P0?/, "Praha ")}</option>
-        ))}
-      </select>
-    </label>
   );
 }
 

@@ -17,7 +17,6 @@ import {
 } from "./chartData.js";
 import {
   DateRange,
-  DistrictSelect,
   MultiSelect,
   SameZonesToggle,
   ToolbarActions,
@@ -48,6 +47,7 @@ import {
   numberFormat,
   ratioFormat,
 } from "./format.js";
+import { districtLocative } from "./overviewState.js";
 import { Masthead } from "./Masthead.jsx";
 
 const RED = "#e33b32";
@@ -332,16 +332,21 @@ function ChartToggle({ label, value, options, onChange }) {
   );
 }
 
-function DistrictTable({ districts, month }) {
+function DistrictTable({ districts, month, citywide }) {
+  const title = districts.length === 1
+    ? `Oprávnění v ${districtLocative(districts[0].district)}`
+    : citywide && districts.length === 5
+      ? "Pět městských částí s nejvíce oprávněními na místo"
+      : "Oprávnění podle městské části";
   const highest = Math.max(...districts.map((row) => row.permits_per_space ?? 0), 0);
   return (
     <section className="district-section" aria-labelledby="district-heading">
       <div className="section-heading">
-        <h2 id="district-heading">{districts.length === 5 ? "Pět městských částí s nejvíce oprávněními na místo" : "Oprávnění podle městské části"}</h2>
+        <h2 id="district-heading">{title}</h2>
         <p>{month}</p>
       </div>
       <table className="district-table">
-        <caption className="sr-only">Městské části s nejvíce oprávněními na místo</caption>
+        <caption className="sr-only">{title}</caption>
         <thead>
           <tr>
             <th scope="col">Městská část</th>
@@ -384,7 +389,6 @@ function ChartView({ payload, metric, onMetric }) {
   );
   const showTrend = trendRequested && trendAvailable;
 
-  const visibleDistricts = useMemo(() => payload.districts.slice(0, 5), [payload.districts]);
   const lineOption = useMemo(
     () => lineChartOption(payload.series, compactChart, reduceMotion, metric, showTrend),
     [payload.series, compactChart, reduceMotion, metric, showTrend],
@@ -431,7 +435,7 @@ function ChartView({ payload, metric, onMetric }) {
             : "Vývoj počtu parkovacích oprávnění a parkovacích míst v čase, pod ním počet oprávnění na jedno místo"}
         />
       </section>
-      <DistrictTable districts={visibleDistricts} month={formatMonth(payload.summary?.latest_date)} />
+      <DistrictTable districts={payload.districts} citywide={!payload.filters.districts.length} month={formatMonth(payload.summary?.latest_date)} />
     </>
   );
 }
@@ -685,7 +689,7 @@ export function App() {
                 onEnd={setEnd}
               />
               <MultiSelect label="Doba měření" values={payload.options.cast_dne} selected={filters.castDne} onChange={(values) => setFilter("castDne", values)} display={(value) => TIME_LABELS[value] ?? value} />
-              <DistrictSelect values={payload.options.districts} selected={filters.districts} onChange={(values) => setFilter("districts", values)} />
+              <MultiSelect label="Městské části" display={districtName} values={payload.options.districts} selected={filters.districts} onChange={(values) => setFilter("districts", values)} />
               <MultiSelect label="Typ zóny" values={payload.options.zone_types} selected={filters.zoneTypes} onChange={(values) => setFilter("zoneTypes", values)} display={(value) => ZONE_LABELS[value] ?? value} />
               <SameZonesToggle checked={filters.sameZones} onChange={(value) => setFilter("sameZones", value)} />
             </section>
