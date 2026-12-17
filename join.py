@@ -3,7 +3,7 @@ import pandas as pd
 
 
 def load_data(parking_path, permits_path):
-    data_parking = pd.read_csv(parking_path)
+    data_parking = pd.read_csv(parking_path, dtype={"kod_zsj": "string"})
     data_permits = pd.read_csv(permits_path)
     return data_parking, data_permits
 

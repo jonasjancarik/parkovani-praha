@@ -433,18 +433,44 @@ function ChangeSection({ analytics, reduceMotion }) {
 const PRESSURE_CHART_HEIGHT = 310;
 const PRESSURE_GRID = { left: 48, right: 176, top: 16, bottom: 38 };
 
+function localityTooltip(items) {
+  const points = items
+    .filter((item) => item.data?.record)
+    .sort((a, b) => b.data.record.value - a.data.record.value);
+  if (!points.length) return "";
+  const table = document.createElement("table");
+  table.className = "locality-tooltip";
+  table.createCaption().textContent = formatMonth(points[0].data.record.date);
+  const header = table.createTHead().insertRow();
+  for (const label of ["Lokalita", "Oprávnění", "Místa", "Na místo"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const { data, seriesName } of points) {
+    const { permits, spaces, value } = data.record;
+    const row = body.insertRow();
+    for (const text of [seriesName, formatNumber(permits), formatNumber(spaces), formatRatio(value)]) {
+      row.insertCell().textContent = text;
+    }
+  }
+  return table;
+}
+
 function zsjPressureOption(rows, compact = false) {
   const dates = [...new Set(rows.map((row) => row.date))].sort();
   const calendarDates = materializeMonthlyRows(
     dates.map((date) => ({ date, present: true })),
     ["present"],
   ).map((row) => row.date);
-  const names = [...new Set(rows.map((row) => row.name))];
-  const valueByKey = new Map(rows.map((row) => [`${row.date}|${row.name}`, row.value]));
+  const localities = new Map(rows.map((row) => [row.code, row.name]));
+  const codes = [...localities.keys()];
+  const byMonth = new Map(rows.map((row) => [`${row.date}|${row.code}`, row]));
   const axisMax = niceAxisMax(Math.max(0, ...rows.map((row) => row.value ?? 0)));
   const plotHeight = PRESSURE_CHART_HEIGHT - PRESSURE_GRID.top - PRESSURE_GRID.bottom;
-  const lastPositions = names.map((name) => {
-    const last = rows.findLast((row) => row.name === name && Number.isFinite(row.value));
+  const lastPositions = codes.map((code) => {
+    const last = rows.findLast((row) => row.code === code && Number.isFinite(row.value));
     return last ? plotHeight * (1 - last.value / axisMax) : null;
   });
   const labelPositions = spreadLabels(lastPositions, 15, plotHeight);
@@ -455,27 +481,31 @@ function zsjPressureOption(rows, compact = false) {
   );
   return {
     animationDuration: 450,
-    color: compact ? COLORS : names.map((_, index) => (index === leader ? SLATE : QUIET_LINE)),
+    color: compact ? COLORS : codes.map((_, index) => (index === leader ? SLATE : QUIET_LINE)),
     grid: compact ? { left: 48, right: 18, top: 84, bottom: 38 } : PRESSURE_GRID,
     legend: compact
       ? { top: 0, left: 0, itemWidth: 15, itemHeight: 3, textStyle: legendText }
       : { show: false },
-    tooltip: { trigger: "axis", valueFormatter: formatRatio },
+    tooltip: { trigger: "axis", confine: true, padding: 8, formatter: localityTooltip },
     xAxis: { type: "time", boundaryGap: false, axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true }, axisPointer: monthPointer, axisTick: { show: false }, axisLine: { lineStyle: { color: "#aaa59a" } } },
     yAxis: { type: "value", max: axisMax, axisLabel: { ...axisText, formatter: (value) => ratioFormat.format(value) }, splitLine },
-    series: names.map((name, index) => ({
-      name,
+    series: codes.map((code, index) => ({
+      id: code,
+      name: localities.get(code),
       type: "line",
       showSymbol: false,
       smooth: false,
       connectNulls: false,
-      data: calendarDates.map((date) => [date, valueByKey.get(`${date}|${name}`) ?? null]),
+      data: calendarDates.map((date) => {
+        const record = byMonth.get(`${date}|${code}`);
+        return { value: [date, record?.value ?? null], record };
+      }),
       lineStyle: compact
         ? { width: index === 0 ? 2.2 : 1.2, type: index > 4 ? "dashed" : "solid" }
         : { width: index === leader ? 2.2 : 1.3 },
       endLabel: {
         show: !compact,
-        formatter: name,
+        formatter: localities.get(code),
         color: index === leader ? "#24231f" : "#5f5b54",
         fontFamily: "Inter, sans-serif",
         fontSize: 11,

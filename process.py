@@ -371,7 +371,7 @@ def process_parked_cars(
 
     # load mapping of zones to areas
     try:
-        zones_to_areas_df = pd.read_csv("data/useky_zsj_mapping.csv")
+        zones_to_areas_df = pd.read_csv("data/useky_zsj_mapping.csv", dtype={"kod_zsj": "string"})
     except Exception:  # todo: better exception handling
         logging.info("Run `process.py useky_na_zsj` first.")
         sys.exit(1)

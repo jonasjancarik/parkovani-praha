@@ -84,6 +84,16 @@ missing months as gaps. `Průměr z 12 měření` adds a trailing average from t
 latest available observations, while retaining those gaps in the trend line. It
 remains a visual overlay and never replaces API values or CSV exports.
 
+### Locality comparisons
+
+`/api/explorer` groups sections by the text identifier `kod_zsj` after applying
+the district and zone filters. Both `analytics.zsj_changes` and
+`analytics.zsj_pressure` exclude unassigned sections. City and district totals
+still include them. A locality spanning multiple selected districts has one
+series and a null `district`. The ranking uses the last available month and
+follows up to six leaders through time. Each point includes `permits` and
+`spaces` as well as their ratio (`value`), shown together on hover or tap.
+
 ### City overview
 
 The homepage (`/`) compares citywide permits and spaces with the same month

@@ -8,7 +8,7 @@ from config import LAST_DOWNLOAD_PATH, PARKING_PATH
 
 
 def load_parking_data() -> pd.DataFrame:
-    df = pd.read_csv(PARKING_PATH)
+    df = pd.read_csv(PARKING_PATH, dtype={"kod_zsj": "string"})
     df["date"] = pd.to_datetime(df["date"])
     df["year"] = df["date"].dt.year
     df["month"] = df["date"].dt.month

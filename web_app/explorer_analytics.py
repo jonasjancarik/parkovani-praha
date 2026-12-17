@@ -151,15 +151,28 @@ def _parker_share_by_district(base: pd.DataFrame) -> list[dict]:
 
 
 def _zsj_months(base: pd.DataFrame) -> pd.DataFrame:
-    if base.empty:
-        return base
+    """Aggregate after filtering, once per locality even across district lines."""
+    if base.empty or "kod_zsj" not in base:
+        return pd.DataFrame()
+    # Legacy CSVs contain both numeric codes and strings such as "127183.0".
+    codes = base["kod_zsj"].astype("string").str.strip().str.replace(r"^(\d+)\.0+$", r"\1", regex=True)
+    known = base.loc[codes.notna() & codes.ne("") & ~codes.str.startswith("UNMAPPED-")].copy()
+    known["kod_zsj"] = codes.loc[known.index]
+    if known.empty:
+        return known
+
+    # A name is a label, never a grouping key. Some ZSJ span two districts.
+    localities = known.sort_values("date").groupby("kod_zsj")
+    names = localities["naz_zsj"].last()
+    districts = localities["mestska_cast"].first().where(localities["mestska_cast"].nunique() == 1)
     grouped = (
-        base.groupby(["date", "kod_zsj", "naz_zsj", "mestska_cast"], as_index=False)[
+        known.groupby(["date", "kod_zsj"], as_index=False)[
             ["POP_CELKEM", "parkovacich_mist_v_zps"]
         ]
         .sum(min_count=1)
-        .sort_values("date")
     )
+    grouped["naz_zsj"] = grouped["kod_zsj"].map(names).fillna(grouped["kod_zsj"])
+    grouped["mestska_cast"] = grouped["kod_zsj"].map(districts)
     grouped = grouped[
         grouped["POP_CELKEM"].notna()
         & grouped["parkovacich_mist_v_zps"].notna()
@@ -175,9 +188,7 @@ def _zsj_changes(zsj_months: pd.DataFrame) -> list[dict]:
     rows: list[dict] = []
     if zsj_months.empty:
         return rows
-    for (code, name, district), group in zsj_months.groupby(
-        ["kod_zsj", "naz_zsj", "mestska_cast"], dropna=False
-    ):
+    for code, group in zsj_months.groupby("kod_zsj"):
         group = group.sort_values("date")
         positive = group[group["POP_CELKEM"] > 0]
         if len(positive) < 2:
@@ -195,8 +206,8 @@ def _zsj_changes(zsj_months: pd.DataFrame) -> list[dict]:
         rows.append(
             {
                 "code": str(code),
-                "name": str(name),
-                "district": str(district),
+                "name": latest["naz_zsj"],
+                "district": latest["mestska_cast"] if pd.notna(latest["mestska_cast"]) else None,
                 "start_permits": round(float(first["POP_CELKEM"])),
                 "end_permits": round(float(latest["POP_CELKEM"])),
                 "annual_change": round(annual_change, 2),
@@ -221,16 +232,17 @@ def _zsj_pressure_series(zsj_months: pd.DataFrame, limit: int = 6) -> list[dict]
         .tolist()
     )
     selected = zsj_months[zsj_months["kod_zsj"].isin(leaders)].copy()
-    selected["label"] = selected["naz_zsj"].fillna(selected["kod_zsj"].astype(str))
     return [
         {
             "date": row.date.date().isoformat(),
             "code": str(row.kod_zsj),
-            "name": str(row.label),
-            "district": str(row.mestska_cast),
+            "name": row.naz_zsj,
+            "district": row.mestska_cast if pd.notna(row.mestska_cast) else None,
+            "permits": round(float(row.POP_CELKEM)),
+            "spaces": round(float(row.parkovacich_mist_v_zps)),
             "value": round(float(row.permits_per_space), 3),
         }
-        for row in selected.sort_values(["label", "date"]).itertuples(index=False)
+        for row in selected.sort_values(["naz_zsj", "date"]).itertuples(index=False)
     ]
 
 

@@ -128,3 +128,37 @@ def test_forecast_uses_elapsed_months_when_history_has_gaps() -> None:
 
     assert forecast["date"] == "2025-04-30"
     assert forecast["value"] == 4.0
+
+
+def test_localities_merge_mixed_identifiers_and_keep_unmapped_in_district_totals():
+    frame = analytics_sample()
+    frame["kod_zsj"] = frame["kod_useku"].map({"A": 127183.0, "B": "127183.0"})
+    frame["naz_zsj"] = "Albertov"
+    unknown = frame[frame.kod_useku == "A"].assign(
+        kod_useku="X", kod_zsj="UNMAPPED-X", naz_zsj="Nezařazený úsek X",
+        POP_CELKEM=1000, parkovacich_mist_v_zps=1,
+    )
+    frame = pd.concat([frame, unknown], ignore_index=True)
+    data = build_overview_analytics(frame, ExplorerFilters())
+    assert len(data["zsj_changes"]) == 1
+    assert len(data["zsj_pressure"]) == 3
+    first = data["zsj_pressure"][0]
+    assert first["code"] == "127183"
+    assert first["name"] == "Albertov"
+    assert first["spaces"] == 200
+    assert first["permits"] == 180
+    assert first["value"] == 0.9
+    assert first["district"] is None
+    assert sum(r["spaces"] for r in data["zone_mix"]) == 201
+    filtered = build_overview_analytics(frame, ExplorerFilters(districts=("P01",)))
+    assert filtered["zsj_pressure"][0]["spaces"] == 100
+    assert filtered["zsj_pressure"][0]["district"] == "P01"
+    assert filtered["forecast"][0]["value"] == round(1100 / 101, 3)
+
+
+def test_no_locality_rankings_when_only_unassigned_sections_match():
+    data = build_overview_analytics(
+        analytics_sample().assign(kod_zsj="UNMAPPED-X"), ExplorerFilters()
+    )
+    assert data["zsj_pressure"] == data["zsj_changes"] == []
+    assert data["forecast"]

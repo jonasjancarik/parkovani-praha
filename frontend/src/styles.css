@@ -446,6 +446,16 @@ td, th { text-align: right; padding: 4px 7px; white-space: nowrap; }
   padding-right: 0;
 }
 .pressure-chart, .forecast-chart { height: 310px; }
+.locality-tooltip { border-collapse: collapse; font: 12px/1.35 Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.locality-tooltip caption { text-align: left; font-weight: 600; padding-bottom: 5px; }
+.locality-tooltip th, .locality-tooltip td { padding: 3px 4px; text-align: right; }
+.locality-tooltip th { color: var(--muted); font-weight: 400; border-bottom: 1px solid var(--rule); }
+.locality-tooltip :is(th, td):first-child { text-align: left; max-width: 165px; white-space: normal; overflow-wrap: anywhere; }
+.locality-tooltip td:last-child { font-weight: 600; }
+@media (max-width: 480px) {
+  .locality-tooltip { font-size: 11px; }
+  .locality-tooltip :is(th, td):first-child { max-width: min(105px, 26vw); }
+}
 .forecast-select {
   flex: 0 0 158px;
   display: grid;

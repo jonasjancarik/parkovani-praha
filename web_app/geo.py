@@ -248,7 +248,7 @@ def load_zone_index() -> ZoneIndex:
 def load_zsj_mapping() -> Dict[str, Dict[str, Any]]:
     if not ZONES_TO_ZSJ_PATH.exists():
         return {}
-    df = pd.read_csv(ZONES_TO_ZSJ_PATH)
+    df = pd.read_csv(ZONES_TO_ZSJ_PATH, dtype={"kod_zsj": "string"})
     df = df.sort_values("overlap", ascending=False).drop_duplicates("code")
     return df.set_index("code")[["kod_zsj", "naz_zsj", "mestska_cast"]].to_dict("index")
 
