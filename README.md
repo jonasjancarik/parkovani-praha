@@ -46,15 +46,6 @@ např. `docker compose restart web`). API drží načtená data v paměti (`lru_
 bez restartu dál ukazuje stará čísla, i když je soubor už nový. `update_data.sh` server
 záměrně nerestartuje, protože běžící server mu nepatří.
 
-## Web app (Streamlit)
-
-Spuštění:
-
-```bash
-uv sync
-uv run streamlit run web_app/app.py
-```
-
 ## React Data Explorer
 
 The React explorer reuses the existing Python data layer through a small FastAPI API.
@@ -62,21 +53,20 @@ The React explorer reuses the existing Python data layer through a small FastAPI
 Start the API:
 
 ```bash
-uv run uvicorn web_app.api:app --reload --port 8000
+uv run uvicorn web_app.api:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Start the frontend in another terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 The selected visual reference and implementation notes live in `docs/design/`.
 
-The Grafy view preserves all nine analytical questions from the original Streamlit
-overview in six editorial chart surfaces: the city trend and district ranking,
+The Grafy view covers the city trend and district ranking,
 zone and parker composition, detailed type trends, local annual change and its
 distribution, ZSJ parking pressure, and a 12-month district forecast. Every view
 uses the same period, district, and zone filters. The time-of-day filter applies
@@ -146,8 +136,7 @@ own). The production image contains this file instead of the raw exports.
 
 ### Production container
 
-Security builds require certifi 2026.10.19 or later, Pillow 13 or later, and
-uv 0.13.4. Streamlit is updated as needed to support Pillow 13. The image refreshes
+Security builds require certifi 2026.10.19 or later and uv 0.13.4. The image refreshes
 Debian's CA bundle, explicitly disables emSign ECC Root CA - G3, and installs
 pip 26.2.2 to refresh its separate vendored trust store. Build with `--pull` when
 refreshing base images; verify the actual Python, certifi, pip and system trust

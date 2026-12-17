@@ -8,4 +8,4 @@ script = ""
 [[actions]]
 name = "Run"
 icon = "run"
-command = "uv run streamlit run web_app/app.py"
+command = "npm --prefix frontend run build && uv run --locked uvicorn web_app.api:app --host 0.0.0.0 --port 8000"

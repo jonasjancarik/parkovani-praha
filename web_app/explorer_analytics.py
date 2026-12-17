@@ -7,7 +7,7 @@ import pandas as pd
 
 try:
     from .explorer_data import ExplorerFilters, _filter_rows, canonical_zone_month_rows, parker_counts
-except ImportError:  # Streamlit runs modules from web_app as top-level imports.
+except ImportError:  # The API imports these modules directly from web_app.
     from explorer_data import ExplorerFilters, _filter_rows, canonical_zone_month_rows, parker_counts
 
 
