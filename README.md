@@ -450,6 +450,12 @@ Z toho 76 mělo měření i v listopadu 2026. U 77 úseků pokrývá vybraná ZS
 více než polovinu plochy. U tří je největší podíl pod 50 %. Přehled uvádí
 podíly původní a nové lokality i rozdíl mezi prvním a druhým největším
 překryvem v procentních bodech. Jde o podíly plochy, nikoli počtu stání.
+
+Výjimkou je P8-0449. Do Libeňského přístavu zasahuje 51,76 % plochy úseku,
+do Staré Libně 48,24 %. Aby jediný úsek se sedmi místy nezastupoval celý
+Libeňský přístav, počítáme ho ve všech měsících do Staré Libně (130907).
+V přehledu zůstává výsledek překryvu oddělený od názvu použitého v aplikaci.
+
 Snímek ČÚZK ze 16. 12. 2026 měl SHA-256 `9b15216979c7a44a14b1b2dfaafa1eafa187fabbc9994fb54c4407a4aba87b61`.
 
 Statické mapování domů na úseky je historický podklad a nesmí se naslepo
