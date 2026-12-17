@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from datetime import date
 from functools import lru_cache
@@ -8,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
+from shapely.geometry import mapping
 
 WEB_APP_DIR = Path(__file__).resolve().parent
 if str(WEB_APP_DIR) not in sys.path:
@@ -25,7 +27,9 @@ from address_report import (  # noqa: E402
 from city_overview import build_city_overview  # noqa: E402
 from data import last_download_date, load_parking_data  # noqa: E402
 from explorer_analytics import build_overview_analytics  # noqa: E402
-from explorer_data import build_explorer_payload, make_filters  # noqa: E402
+from explorer_data import (  # noqa: E402
+    _filter_rows, _rounded_or_none, build_explorer_payload, canonical_zone_month_rows, make_filters,
+)
 from geo import GeocodingError, load_zone_index, load_zsj_mapping  # noqa: E402
 
 
@@ -95,6 +99,58 @@ def city_overview() -> dict:
 @lru_cache(maxsize=1)
 def zone_index():
     return load_zone_index()
+
+
+@lru_cache(maxsize=1)
+def locality_shapes() -> dict:
+    return json.loads((WEB_APP_DIR / "assets" / "zsj.json").read_text(encoding="utf-8"))
+
+
+@app.get("/api/localities/{code}")
+def locality_map(
+    code: str,
+    at: date | None = None,
+    start: date | None = None,
+    end: date | None = None,
+    district: list[str] | None = Query(default=None),
+    zone_type: list[str] | None = Query(default=None),
+    same_zones: bool = False,
+) -> dict:
+    boundary = locality_shapes().get(code)
+    if boundary is None:
+        raise HTTPException(status_code=404, detail="Unknown locality")
+    filters = make_filters(start, end, None, district, zone_type, same_zones)
+    data = parking_data()
+    # Membership in a stable cohort depends on the whole selection, before zooming in.
+    if same_zones:
+        data = _filter_rows(data, filters, apply_cast_dne=False)
+    rows = data[data["kod_zsj"] == code]
+    if not same_zones:
+        rows = _filter_rows(rows, filters, apply_cast_dne=False)
+    month = pd.Timestamp(at) if at else rows["date"].max()
+    rows = canonical_zone_month_rows(rows[rows["date"] == month])
+    if rows.empty:
+        raise HTTPException(status_code=404, detail="No observations in this selection")
+    index = zone_index()
+    sections = []
+    for row in rows.itertuples(index=False):
+        zone = index.get(row.kod_useku)
+        sections.append({
+            "code": row.kod_useku,
+            "zone_type": row.typ_zony,
+            "spaces": _rounded_or_none(row.parkovacich_mist_v_zps),
+            "permits": _rounded_or_none(row.POP_CELKEM),
+            "geometry": mapping(zone.geometry) if zone else None,
+        })
+    return {
+        "name": rows["naz_zsj"].iloc[0],
+        "date": month.date().isoformat(),
+        "geometry_date": parking_data()["date"].max().date().isoformat(),
+        "boundary": boundary,
+        "sections": sections,
+        "spaces": _rounded_or_none(rows["parkovacich_mist_v_zps"].sum(min_count=1)),
+        "permits": _rounded_or_none(rows["POP_CELKEM"].sum(min_count=1)),
+    }
 
 
 @lru_cache(maxsize=1)

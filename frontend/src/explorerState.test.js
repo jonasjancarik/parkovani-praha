@@ -5,6 +5,7 @@ import {
   DEFAULT_FILTERS,
   defaultFiltersFor,
   initialStateFromSearch,
+  minimumFromSearch,
   monthEnd,
   monthStart,
   selectionIsAll,
@@ -56,4 +57,15 @@ test("empty and complete multiselects both mean all values", () => {
   assert.equal(selectionIsAll([], ["A", "B"]), true);
   assert.equal(selectionIsAll(["B", "A"], ["A", "B"]), true);
   assert.equal(selectionIsAll(["A"], ["A", "B"]), false);
+});
+
+
+test("the locality minimum survives sharing without changing global filters", () => {
+  for (const minimum of [0, 50, 100, 200]) {
+    const url = stateToSearch(DEFAULT_FILTERS, "charts", "pressure", true, minimum);
+    assert.equal(minimumFromSearch(url), minimum);
+    assert.deepEqual(initialStateFromSearch(url).filters, DEFAULT_FILTERS);
+  }
+  assert.equal(minimumFromSearch("min_spaces=42"), 50);
+  assert.equal(minimumFromSearch(""), 50);
 });

@@ -208,6 +208,7 @@ def _zsj_changes(zsj_months: pd.DataFrame) -> list[dict]:
                 "code": str(code),
                 "name": latest["naz_zsj"],
                 "district": latest["mestska_cast"] if pd.notna(latest["mestska_cast"]) else None,
+                "date": latest["date"].date().isoformat(),
                 "start_permits": round(float(first["POP_CELKEM"])),
                 "end_permits": round(float(latest["POP_CELKEM"])),
                 "annual_change": round(annual_change, 2),
@@ -221,13 +222,16 @@ def _zsj_changes(zsj_months: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def _zsj_pressure_series(zsj_months: pd.DataFrame, limit: int = 6) -> list[dict]:
+def _zsj_pressure_series(zsj_months: pd.DataFrame, limit: int = 6, *, min_spaces: int = 50) -> list[dict]:
     if zsj_months.empty:
         return []
     latest_date = zsj_months["date"].max()
     leaders = (
-        zsj_months[zsj_months["date"] == latest_date]
-        .sort_values("permits_per_space", ascending=False)
+        zsj_months[
+            zsj_months["date"].eq(latest_date)
+            & zsj_months["parkovacich_mist_v_zps"].ge(min_spaces)
+        ]
+        .sort_values(["permits_per_space", "kod_zsj"], ascending=[False, True])
         .head(limit)["kod_zsj"]
         .tolist()
     )
@@ -341,6 +345,10 @@ def build_overview_analytics(
         "parkers_by_type": _long_time_series(parker_base, PARKER_TYPES),
         "zsj_changes": _zsj_changes(zsj_months),
         "zsj_pressure": _zsj_pressure_series(zsj_months),
+        "zsj_pressure_alternatives": {
+            str(minimum): _zsj_pressure_series(zsj_months, min_spaces=minimum)
+            for minimum in (0, 100, 200)
+        },
         "forecast": _forecast(district_pressure, forecast_settings),
     }
 

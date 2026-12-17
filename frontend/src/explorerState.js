@@ -53,7 +53,12 @@ export function defaultFiltersFor(options) {
   };
 }
 
-export function stateToSearch(filters, view, metric, socialAsResidents = true) {
+export function minimumFromSearch(search) {
+  const value = new URLSearchParams(search).get("min_spaces");
+  return ["0", "50", "100", "200"].includes(value) ? Number(value) : 50;
+}
+
+export function stateToSearch(filters, view, metric, socialAsResidents = true, minSpaces = 50) {
   const params = new URLSearchParams({ page: "explorer" });
   if (filters.start) params.set("start", filters.start);
   if (filters.end) params.set("end", filters.end);
@@ -67,6 +72,7 @@ export function stateToSearch(filters, view, metric, socialAsResidents = true) {
   if (filters.sameZones) params.set("same_zones", "true");
   if (view !== "charts") params.set("view", view);
   if (metric !== "permits-spaces") params.set("metric", metric);
+  if (minSpaces !== 50) params.set("min_spaces", String(minSpaces));
   if (!socialAsResidents) params.set("social", "separate");
   return params.toString();
 }

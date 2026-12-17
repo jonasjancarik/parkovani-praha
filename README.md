@@ -90,9 +90,27 @@ remains a visual overlay and never replaces API values or CSV exports.
 the district and zone filters. Both `analytics.zsj_changes` and
 `analytics.zsj_pressure` exclude unassigned sections. City and district totals
 still include them. A locality spanning multiple selected districts has one
-series and a null `district`. The ranking uses the last available month and
-follows up to six leaders through time. Each point includes `permits` and
-`spaces` as well as their ratio (`value`), shown together on hover or tap.
+series and a null `district`. The ranking selects up to six leaders with at
+least 50 spaces in the last month with permit data, then shows their full
+history. The alternative rankings in `analytics.zsj_pressure_alternatives`
+use 0, 100 or 200 spaces. The explorer URL stores non-default choices in
+`min_spaces`. This setting only affects the ranking. Each point includes
+`permits` and `spaces` as well as their ratio (`value`), shown together on hover.
+
+Select a locality label, chart point or locality in the address table to open
+its map. The address table also links directly to individual section shapes.
+`GET /api/localities/{code}` accepts an optional observation date (`at`, month end)
+and the explorer's `start`, `end`, `district`, `zone_type` and `same_zones` filters.
+The map uses the same section selection as the figures. From the address table
+it shows the entire locality, independent of the radius. Historical counts
+use current outlines. Sections missing from the current snapshot still count
+and have null geometry. Address report rows include `locality_code` and `date`.
+
+`web_app/assets/zsj.json` contains all 958 Prague ZSJ outlines keyed by KOD.
+Source: [ČÚZK, RÚIAN, Prague 554782](https://services.cuzk.gov.cz/shp/obec/epsg-5514/554782.zip),
+16 December 2026, layer `ZSJ_P`. For display only, the polygons were repaired,
+simplified with topology preserved at 0.7 m in EPSG:5514, transformed to WGS84
+and snapped to 0.000001 degrees. The area assignments use the original shapes.
 
 ### City overview
 

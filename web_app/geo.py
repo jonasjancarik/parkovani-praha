@@ -39,6 +39,9 @@ class ZoneIndex:
         self._tree = STRtree(self._geoms) if self._geoms else None
         self._metric_tree = STRtree(self._geoms_metric) if self._geoms_metric else None
 
+    def get(self, code: str) -> Optional[Zone]:
+        return self._zones.get(code)
+
     def _zone_from_index(self, index: int) -> Zone:
         return self._zone_list[int(index)]
 

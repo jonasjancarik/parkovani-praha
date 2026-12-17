@@ -45,6 +45,7 @@ SPACES = "parkovacich_mist_v_zps"
 # needed for the detail of the zone the address belongs to.
 RADIUS_COLUMNS = [
     "kod_useku",
+    "kod_zsj",
     "naz_zsj",
     "mestska_cast",
     "typ_zony",
@@ -146,6 +147,8 @@ def _zone_rows(hits, snapshot: pd.DataFrame, history: pd.DataFrame, reference_co
                 "is_reference": zone.code == reference_code,
                 "distance_m": int(round(distance_m)),
                 "locality": _text(row.get("naz_zsj")),
+                "locality_code": _text(row.get("kod_zsj")),
+                "date": _iso(row.get("date")) if pd.notna(row.get("date")) else None,
                 "district": _text(row.get("mestska_cast")),
                 "zone_type": _text(row.get("typ_zony")),
                 "spaces": spaces,

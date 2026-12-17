@@ -15,6 +15,8 @@ When implementing from a selected generated mock, treat that image as the source
 - The city overview (`src/OverviewPage.jsx`) is the homepage, reached through the site name rather than its own navigation item: a few ready answers about the whole city with no filters, each leading into the explorer or `Okolí adresy`. Keep it short and keep its sentences generated from the data. Do not fold it into the explorer screen, and do not move explorer-only analyses (forecast, ZSJ, yearly change distribution) onto it.
 - Preserve the editorial serif/sans pairing, warm paper background, Prague red, deep teal, thin rules, direct chart labels, and low-card visual hierarchy.
 
+- The locality ranking defaults to 50 spaces in the last available month. Only this chart uses the minimum. Open locality and section maps in place so the current selection and scroll position survive closing them.
+
 ### Decisions approved by Jonáš on 2026-10-13
 
 - Colour carries meaning: red is parking permits, teal is parking spaces, slate is permits per space. Breakdown charts (zones, permit types, parker groups) use the separate muted palette and never red or slate. Interface chrome stays neutral; red is otherwise only the active tab or switch.

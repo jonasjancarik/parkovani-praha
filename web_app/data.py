@@ -9,6 +9,7 @@ from config import LAST_DOWNLOAD_PATH, PARKING_PATH
 
 def load_parking_data() -> pd.DataFrame:
     df = pd.read_csv(PARKING_PATH, dtype={"kod_zsj": "string"})
+    df["kod_zsj"] = df["kod_zsj"].str.replace(r"^(\d+)\.0+$", r"\1", regex=True)
     df["date"] = pd.to_datetime(df["date"])
     df["year"] = df["date"].dt.year
     df["month"] = df["date"].dt.month
@@ -167,6 +168,7 @@ def radius_latest_snapshot(
 
     wanted_cols = [
         "kod_useku",
+        "kod_zsj",
         "naz_zsj",
         "mestska_cast",
         "typ_zony",

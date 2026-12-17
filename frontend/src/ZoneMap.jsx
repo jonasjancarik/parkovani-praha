@@ -8,6 +8,14 @@ const PRAGUE_CENTER = [50.0755, 14.4378];
 const INK = "#24231f";
 const TEAL = "#114f50";
 
+export function addStreetTiles(map) {
+  map.attributionControl.setPrefix(false);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(map);
+}
+
 function zoneStyle(feature) {
   const isReference = feature.properties.is_reference;
   return {
@@ -36,11 +44,7 @@ export function ZoneMap({ point, radius, geometry, zones, bounds, onPick }) {
         ? [[bounds.lat[0], bounds.lon[0]], [bounds.lat[1], bounds.lon[1]]]
         : undefined,
     });
-    map.attributionControl.setPrefix(false);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
+    addStreetTiles(map);
     map.on("click", (event) => onPickRef.current(event.latlng.lng, event.latlng.lat));
     layersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;

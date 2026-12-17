@@ -40,6 +40,7 @@ import {
   isoToCzech,
 } from "./format.js";
 import { Masthead } from "./Masthead.jsx";
+import { ParkingMapDialog } from "./ParkingMapDialog.jsx";
 import { ZoneMap } from "./ZoneMap.jsx";
 
 const VISIBLE_ZONES = 12;
@@ -178,6 +179,11 @@ function Sparkline({ history, range }) {
 }
 
 function ZoneTable({ report, label }) {
+  const [mapTarget, setMapTarget] = useState(null);
+  function openSection(zone) {
+    const feature = report.geometry.features.find((item) => item.properties.code === zone.code);
+    setMapTarget({ section: { ...zone, geometry: feature?.geometry } });
+  }
   const [sort, setSort] = useState({ key: "distance_m", descending: false });
   const [showAll, setShowAll] = useState(false);
   const { reference, thresholds, zones } = report;
@@ -246,11 +252,20 @@ function ZoneTable({ report, label }) {
             {visible.map((zone) => (
               <tr key={zone.code}>
                 <th scope="row" className="is-text">
-                  {zone.code}
+                  <button type="button" className="map-link" aria-haspopup="dialog" onClick={() => openSection(zone)}>
+                    {zone.code}
+                  </button>
                   {zone.is_reference ? <span className="zone-tag">{reference.inside ? "vybrané místo" : "nejbližší"}</span> : null}
                 </th>
                 <td>{formatDistance(zone.distance_m)}</td>
-                <td className="is-text">{zone.locality ?? "—"}</td>
+                <td className="is-text">
+                  {zone.locality_code && !zone.locality_code.startsWith("UNMAPPED-") ? (
+                    <button type="button" className="map-link" aria-haspopup="dialog"
+                      onClick={() => setMapTarget({ code: zone.locality_code, name: zone.locality, date: zone.date })}>
+                      {zone.locality}
+                    </button>
+                  ) : zone.locality ?? "—"}
+                </td>
                 <td className="is-text">{ZONE_LABELS[zone.zone_type] ?? zone.zone_type ?? "—"}</td>
                 <td>{formatNumber(zone.spaces)}</td>
                 <td><Sparkline history={zone.history} range={range} /></td>
@@ -263,6 +278,7 @@ function ZoneTable({ report, label }) {
           </tbody>
         </table>
       </div>
+      {mapTarget ? <ParkingMapDialog target={mapTarget} onClose={() => setMapTarget(null)} /> : null}
       {zones.length > VISIBLE_ZONES ? (
         <button type="button" className="text-action show-more" onClick={() => setShowAll((value) => !value)}>
           {showAll ? "Zobrazit méně" : `Zobrazit všech ${formatNumber(zones.length)} úseků`}

@@ -201,3 +201,9 @@ def test_address_counts_other_parked_cars_once(data, zone_index) -> None:
     payload = report(data.assign(ostatni=2, carsharing=3, ekologicka=5), zone_index)
     assert payload["reference"]["series"][-1]["parkers"]["ostatni"] == 10
     assert payload["radius_series"][-1]["parkers"]["ostatni"] == 20
+
+
+def test_section_links_carry_the_locality_code_and_snapshot_month(data, zone_index):
+    zone = report(data.assign(kod_zsj="001234"), zone_index)["zones"][0]
+    assert zone["locality_code"] == "001234"
+    assert zone["date"] == "2026-08-31"

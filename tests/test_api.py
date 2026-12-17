@@ -83,3 +83,37 @@ def test_frontend_pages_are_revalidated_but_assets_are_not(tmp_path) -> None:
 
     assert page.headers["cache-control"] == "no-cache"
     assert "cache-control" not in asset.headers
+
+
+def test_map_respects_the_chart_selection_and_missing_section_shapes(monkeypatch):
+    from datetime import date
+    from types import SimpleNamespace
+    from shapely.geometry import box
+    import pytest
+    from fastapi import HTTPException
+
+    frame = pd.DataFrame([
+        dict(kod_useku=code, kod_zsj="001234", naz_zsj="Test", date=pd.Timestamp(month),
+             mestska_cast=district, typ_zony=kind, cast_dne=period,
+             parkovacich_mist_v_zps=spaces, POP_CELKEM=20)
+        for code, district, kind, spaces in [
+            ("A", "P01", "RES", 50), ("B", "P01", "RES", 5),
+            ("C", "P01", "MIX", 9), ("D", "P02", "RES", 14),
+        ]
+        for month in ["2026-01-31", "2026-02-28"]
+        if code != "B" or month == "2026-02-28"
+        for period in ["den", "noc"]
+    ])
+    monkeypatch.setattr(api, "parking_data", lambda: frame)
+    monkeypatch.setattr(api, "locality_shapes", lambda: {"001234": {"type": "Polygon"}})
+    monkeypatch.setattr(api, "zone_index", lambda: {"A": SimpleNamespace(geometry=box(0, 0, 1, 1))})
+    selection = dict(district=["P01"], zone_type=["RES"])
+    result = api.locality_map("001234", **selection)
+    assert (result["spaces"], result["permits"]) == (55, 40)
+    assert result["sections"][0]["geometry"]["type"] == "Polygon"
+    assert result["sections"][1]["geometry"] is None
+    assert api.locality_map("001234", same_zones=True, **selection)["spaces"] == 50
+    assert api.locality_map("001234", at=date(2026, 1, 31), **selection)["spaces"] == 50
+    with pytest.raises(HTTPException) as exc:
+        api.locality_map("001234", at=date(2025, 1, 31), **selection)
+    assert exc.value.status_code == 404

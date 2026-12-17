@@ -66,6 +66,7 @@ def test_overview_analytics_covers_all_original_questions() -> None:
         "parkers_by_type",
         "zsj_changes",
         "zsj_pressure",
+        "zsj_pressure_alternatives",
         "forecast",
     }
     assert {row["zone_type"] for row in payload["zone_mix"]} == {"RES", "MIX"}
@@ -162,3 +163,21 @@ def test_no_locality_rankings_when_only_unassigned_sections_match():
     )
     assert data["zsj_pressure"] == data["zsj_changes"] == []
     assert data["forecast"]
+
+
+def test_locality_minimum_applies_only_to_the_ranking_month():
+    frame = analytics_sample()
+    latest = frame.date.eq(frame.date.max())
+    frame.loc[~latest, "parkovacich_mist_v_zps"] = 10
+    frame.loc[latest & frame.kod_useku.eq("A"), "parkovacich_mist_v_zps"] = 50
+    frame.loc[latest & frame.kod_useku.eq("B"), "parkovacich_mist_v_zps"] = 7
+    data = build_overview_analytics(frame, ExplorerFilters())
+    assert [r["spaces"] for r in data["zsj_pressure"]] == [10, 10, 50]
+    variants = data["zsj_pressure_alternatives"]
+    assert {r["code"] for r in variants["0"]} == {"Z1", "Z2"}
+    assert variants["100"] == variants["200"] == []
+    assert len(data["zsj_changes"]) == 2
+    assert len(data["forecast"]) > 0
+    # A formerly large area must not be ranked when it shrinks below the limit.
+    frame.loc[~latest, "parkovacich_mist_v_zps"] = 200
+    assert build_overview_analytics(frame, ExplorerFilters())["zsj_pressure_alternatives"]["200"] == []

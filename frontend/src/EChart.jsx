@@ -21,13 +21,16 @@ echarts.use([
   TreemapChart,
 ]);
 
-export function EChart({ option, className = "", ariaLabel, style }) {
+export function EChart({ option, className = "", ariaLabel, style, onPointClick }) {
   const elementRef = useRef(null);
+  const clickRef = useRef(onPointClick);
+  useEffect(() => { clickRef.current = onPointClick; }, [onPointClick]);
 
   useEffect(() => {
     if (!elementRef.current) return undefined;
     const chart = echarts.init(elementRef.current, null, { renderer: "canvas" });
     chart.setOption(option, { notMerge: true });
+    chart.on("click", "series", (event) => clickRef.current?.(event));
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(elementRef.current);
     return () => {

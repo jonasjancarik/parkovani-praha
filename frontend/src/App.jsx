@@ -31,6 +31,7 @@ import {
 import {
   defaultFiltersFor,
   initialStateFromSearch,
+  minimumFromSearch,
   monthEnd,
   monthStart,
   queryFor,
@@ -542,6 +543,7 @@ function InsightPanel({ payload, filters }) {
 
 export function App() {
   const initialState = useMemo(() => initialStateFromSearch(window.location.search), []);
+  const [minSpaces, setMinSpaces] = useState(() => minimumFromSearch(window.location.search));
   const [view, setView] = useState(initialState.view);
   const [metric, setMetric] = useState(initialState.metric);
   const [socialAsResidents, setSocialAsResidents] = useState(initialState.socialAsResidents);
@@ -562,7 +564,8 @@ export function App() {
   const hasResults = Boolean(payload?.series.length);
   const defaultFilters = useMemo(() => defaultFiltersFor(payload?.options), [payload?.options]);
   const hasActiveFilters = Boolean(payload) && (
-    Boolean(filters.start)
+    minSpaces !== 50
+    || Boolean(filters.start)
     || Boolean(filters.end)
     || filters.districts.length > 0
     || !sameSelection(filters.castDne, defaultFilters.castDne)
@@ -583,7 +586,7 @@ export function App() {
         return response.json();
       })
       .then((nextPayload) => {
-        setRequest({ payload: nextPayload, error: "", loading: false });
+        setRequest({ payload: nextPayload, query: explorerQuery, error: "", loading: false });
       })
       .catch((reason) => {
         if (reason.name !== "AbortError") {
@@ -598,9 +601,9 @@ export function App() {
   }, [explorerQuery, retryToken]);
 
   useEffect(() => {
-    const query = stateToSearch(filters, view, metric, socialAsResidents);
+    const query = stateToSearch(filters, view, metric, socialAsResidents, minSpaces);
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
-  }, [filters, metric, view, socialAsResidents]);
+  }, [filters, metric, view, socialAsResidents, minSpaces]);
 
   const setFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }));
   const setStart = (value) => setFilters((current) => ({
@@ -613,7 +616,10 @@ export function App() {
     start: current.start && value < current.start ? monthStart(value.slice(0, 7)) : current.start,
     end: value,
   }));
-  const resetFilters = () => setFilters(defaultFilters);
+  const resetFilters = () => {
+    setFilters(defaultFilters);
+    setMinSpaces(50);
+  };
   const shareSelection = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -713,7 +719,7 @@ export function App() {
           </div>
           {payload ? <InsightPanel payload={payload} filters={effectiveFilters} /> : <aside className="insight-panel" />}
         </div>
-        {hasResults && view === "charts" ? <AnalyticsSections analytics={payload.analytics} socialAsResidents={socialAsResidents} onSocialAsResidents={setSocialAsResidents} /> : null}
+        {hasResults && view === "charts" ? <AnalyticsSections query={request.query} minSpaces={minSpaces} onMinimum={setMinSpaces} analytics={payload.analytics} socialAsResidents={socialAsResidents} onSocialAsResidents={setSocialAsResidents} /> : null}
       </main>
     </div>
   );

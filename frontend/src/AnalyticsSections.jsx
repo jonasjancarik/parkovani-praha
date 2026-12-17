@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ParkingMapDialog } from "./ParkingMapDialog.jsx";
 import { EChart } from "./EChart.jsx";
 import { formatMonth, materializeMonthlyRows, niceAxisMax, spreadLabels } from "./chartData.js";
 import { SOCIAL_NOTE, SOCIAL_OPTIONS, mergeSeries } from "./parkerGroups.js";
@@ -400,7 +401,7 @@ function histogramOption(rows) {
   };
 }
 
-function ChangeSection({ analytics, reduceMotion }) {
+function ChangeSection({ analytics, reduceMotion, onMap }) {
   const [mode, setMode] = useState("scatter");
   const option = useMemo(
     () => motionOption(
@@ -424,7 +425,9 @@ function ChangeSection({ analytics, reduceMotion }) {
           options={[{ value: "scatter", label: "Podle počtu na začátku" }, { value: "histogram", label: "Počet lokalit" }]}
         />
       </AnalysisHeader>
-      <EChart option={option} className="analysis-chart change-chart" ariaLabel="Roční změna počtu parkovacích oprávnění v základních sídelních jednotkách" />
+      <EChart option={option}
+        onPointClick={mode === "scatter" ? ({ dataIndex }) => onMap(analytics.zsj_changes[dataIndex]) : undefined}
+        className="analysis-chart change-chart" ariaLabel="Roční změna počtu parkovacích oprávnění v základních sídelních jednotkách" />
     </section>
   );
 }
@@ -473,19 +476,22 @@ function zsjPressureOption(rows, compact = false) {
     const last = rows.findLast((row) => row.code === code && Number.isFinite(row.value));
     return last ? plotHeight * (1 - last.value / axisMax) : null;
   });
-  const labelPositions = spreadLabels(lastPositions, 15, plotHeight);
+  const labelPositions = spreadLabels(lastPositions, 24, plotHeight);
   // The locality that currently has the most permits per space is the one drawn in colour.
   const leader = lastPositions.reduce(
     (best, position, index) => (position != null && (best < 0 || position < lastPositions[best]) ? index : best),
     -1,
   );
-  return {
+  const labels = codes.map((code, index) => ({
+    row: byMonth.get(`${dates.at(-1)}|${code}`),
+    top: PRESSURE_GRID.top + labelPositions[index],
+    color: COLORS[index],
+    leader: index === leader,
+  })).sort((a, b) => a.top - b.top);
+  const option = {
     animationDuration: 450,
     color: compact ? COLORS : codes.map((_, index) => (index === leader ? SLATE : QUIET_LINE)),
-    grid: compact ? { left: 48, right: 18, top: 84, bottom: 38 } : PRESSURE_GRID,
-    legend: compact
-      ? { top: 0, left: 0, itemWidth: 15, itemHeight: 3, textStyle: legendText }
-      : { show: false },
+    grid: compact ? { ...PRESSURE_GRID, right: 18 } : PRESSURE_GRID,
     tooltip: { trigger: "axis", confine: true, padding: 8, formatter: localityTooltip },
     xAxis: { type: "time", boundaryGap: false, axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true }, axisPointer: monthPointer, axisTick: { show: false }, axisLine: { lineStyle: { color: "#aaa59a" } } },
     yAxis: { type: "value", max: axisMax, axisLabel: { ...axisText, formatter: (value) => ratioFormat.format(value) }, splitLine },
@@ -493,7 +499,7 @@ function zsjPressureOption(rows, compact = false) {
       id: code,
       name: localities.get(code),
       type: "line",
-      showSymbol: false,
+      showSymbol: calendarDates.length === 1,
       smooth: false,
       connectNulls: false,
       data: calendarDates.map((date) => {
@@ -501,21 +507,14 @@ function zsjPressureOption(rows, compact = false) {
         return { value: [date, record?.value ?? null], record };
       }),
       lineStyle: compact
-        ? { width: index === 0 ? 2.2 : 1.2, type: index > 4 ? "dashed" : "solid" }
+        ? { width: index === leader ? 2.2 : 1.2, type: index > 4 ? "dashed" : "solid" }
         : { width: index === leader ? 2.2 : 1.3 },
-      endLabel: {
-        show: !compact,
-        formatter: localities.get(code),
-        color: index === leader ? "#24231f" : "#5f5b54",
-        fontFamily: "Inter, sans-serif",
-        fontSize: 11,
-        offset: [2, labelPositions[index] == null ? 0 : Math.round(labelPositions[index] - lastPositions[index])],
-      },
       emphasis: compact
         ? { focus: "series" }
         : { focus: "series", lineStyle: { color: "#114f50", width: 2.4 } },
     })),
   };
+  return { labels, option };
 }
 
 function forecastOption(rows, district) {
@@ -553,7 +552,7 @@ function forecastOption(rows, district) {
   };
 }
 
-function PressureAndForecast({ analytics, reduceMotion }) {
+function PressureAndForecast({ analytics, reduceMotion, minSpaces, onMinimum, onMap }) {
   const compact = useMediaQuery("(max-width: 760px)");
   const districts = useMemo(
     () => [...new Set(analytics.forecast.map((row) => row.district))].sort(),
@@ -561,10 +560,12 @@ function PressureAndForecast({ analytics, reduceMotion }) {
   );
   const [selectedDistrict, setSelectedDistrict] = useState(districts[0] ?? "");
   const district = districts.includes(selectedDistrict) ? selectedDistrict : (districts[0] ?? "");
-  const pressureOption = useMemo(
-    () => motionOption(zsjPressureOption(analytics.zsj_pressure, compact), reduceMotion),
-    [analytics.zsj_pressure, compact, reduceMotion],
-  );
+  const rows = minSpaces === 50 ? analytics.zsj_pressure : analytics.zsj_pressure_alternatives[minSpaces];
+  const pressure = useMemo(() => {
+    if (!rows.length) return null;
+    const { labels, option } = zsjPressureOption(rows, compact);
+    return { labels, option: motionOption(option, reduceMotion) };
+  }, [rows, compact, reduceMotion]);
   const forecastChart = useMemo(
     () => motionOption(forecastOption(analytics.forecast, district), reduceMotion),
     [analytics.forecast, district, reduceMotion],
@@ -575,9 +576,35 @@ function PressureAndForecast({ analytics, reduceMotion }) {
         <div>
           <AnalysisHeader
             title="Kde připadá na místo nejvíc oprávnění"
-            subtitle="Graf sleduje až šest lokalit s nejvyšším poměrem v posledním dostupném měsíci."
+            subtitle="Až šest lokalit podle posledního dostupného měsíce. Kliknutím na název otevřete mapu."
           />
-          <EChart option={pressureOption} className="analysis-chart pressure-chart" ariaLabel="Vývoj počtu oprávnění na místo ve vybraných lokalitách" />
+          <div className="locality-filter">
+            <span>Počet míst</span>
+            <ChartToggle label="Minimální počet míst v lokalitě" value={minSpaces} onChange={onMinimum}
+              options={[0, 50, 100, 200].map((n) => ({ value: n, label: n ? `${n}+` : "Všechny" }))} />
+          </div>
+          {pressure ? (
+            <div className="locality-plot">
+              <EChart option={pressure.option} className="analysis-chart pressure-chart"
+                onPointClick={({ data }) => { if (data.record) onMap(data.record); }}
+                ariaLabel="Vývoj počtu oprávnění na místo ve vybraných lokalitách" />
+              <div className="locality-labels">
+                {pressure.labels.map(({ row, top, color, leader }) => (
+                  <button key={row.code} type="button" aria-haspopup="dialog"
+                    className={`map-link${leader ? " is-leader" : ""}`}
+                    style={{ top, "--series-color": color }} title={row.name} onClick={() => onMap(row)}>
+                    {row.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="locality-empty" role="status">
+              {analytics.zsj_pressure_alternatives[0].length
+                ? `Žádná lokalita ve výběru nemá alespoň ${minSpaces} míst. Zkuste nižší hranici.`
+                : "Pro vybrané období a území chybějí údaje za jednotlivé lokality."}
+            </p>
+          )}
         </div>
         <div>
           <AnalysisHeader
@@ -609,7 +636,9 @@ function withSocialAsResidents(analytics) {
   };
 }
 
-export function AnalyticsSections({ analytics: sourceAnalytics, socialAsResidents, onSocialAsResidents }) {
+export function AnalyticsSections({ analytics: sourceAnalytics, socialAsResidents, onSocialAsResidents, query, minSpaces, onMinimum }) {
+  const [target, setTarget] = useState(null);
+  const showMap = (row) => setTarget({ code: row.code, name: row.name, date: row.date, query });
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const analytics = useMemo(
     () => (sourceAnalytics && socialAsResidents ? withSocialAsResidents(sourceAnalytics) : sourceAnalytics),
@@ -633,8 +662,10 @@ export function AnalyticsSections({ analytics: sourceAnalytics, socialAsResident
       </div>
       <TrendBreakdown analytics={analytics} reduceMotion={reduceMotion} />
       <CompositionSection analytics={analytics} reduceMotion={reduceMotion} />
-      <ChangeSection analytics={analytics} reduceMotion={reduceMotion} />
-      <PressureAndForecast analytics={analytics} reduceMotion={reduceMotion} />
+      <ChangeSection analytics={analytics} reduceMotion={reduceMotion} onMap={showMap} />
+      <PressureAndForecast analytics={analytics} reduceMotion={reduceMotion}
+        minSpaces={minSpaces} onMinimum={onMinimum} onMap={showMap} />
+      {target ? <ParkingMapDialog target={target} onClose={() => setTarget(null)} /> : null}
     </div>
   );
 }
