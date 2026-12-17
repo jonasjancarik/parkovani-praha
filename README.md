@@ -426,9 +426,13 @@ Kód určuje lokalitu, u již známého kódu zachováváme zavedený název.
 Jde o jedno přiřazení pro celou časovou řadu, nikoli rekonstrukci historických hranic.
 
 Kontrola za listopad 2026 doplnila 108 úseků včetně pěti historických.
-[80 dříve přiřazených úseků](output/zsj-k-revizi-2026-11.csv) by podle současných
-hranic spadalo jinam. Původní přiřazení zůstala zachována. Snímek ČÚZK ze
-16. 12. 2026 měl SHA-256 `9b15216979c7a44a14b1b2dfaafa1eafa187fabbc9994fb54c4407a4aba87b61`.
+Při jednorázové revizi jsme stejným pravidlem největšího překryvu změnili
+[přiřazení dalších 80 úseků](output/zsj-zmeny-2026-11.csv) v celé časové řadě.
+Z toho 76 mělo měření i v listopadu 2026. U 77 úseků pokrývá vybraná ZSJ
+více než polovinu plochy. U tří je největší podíl pod 50 %. Přehled uvádí
+podíly původní a nové lokality i rozdíl mezi prvním a druhým největším
+překryvem v procentních bodech. Jde o podíly plochy, nikoli počtu stání.
+Snímek ČÚZK ze 16. 12. 2026 měl SHA-256 `9b15216979c7a44a14b1b2dfaafa1eafa187fabbc9994fb54c4407a4aba87b61`.
 
 Statické mapování domů na úseky je historický podklad a nesmí se naslepo
 regenerovat do produkčních dat. Pro porovnání jednoho měsíce vytvořte kandidáta

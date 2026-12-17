@@ -1,0 +1,81 @@
+usek,mestska_cast,posledni_mesic,puvodni_kod,puvodni_lokalita,kod_dle_ruian,lokalita_dle_ruian,podil_plochy_v_nove_zsj_pct,podil_plochy_v_puvodni_zsj_pct,naskok_pred_druhou_zsj_pb,nazev_v_aplikaci
+P7-0150,P07,2022-11-30,130290,Bubenské nábřeží,332160,Holešovická tržnice,100.0,0.0,100.0,Holešovická tržnice
+P1-0545,P01,2026-11-30,127035,Petrský obvod,127027,Jakubský obvod,100.0,0.0,100.0,Jakubský obvod
+P18-0116,P18,2026-11-30,131458,Letňany-průmyslový obvod,331082,U Lesoparku,100.0,0.0,100.0,U Lesoparku
+P22-0004,P22,2026-11-30,173428,Uhříněves,332208,Uhříněves-západ,100.0,0.0,100.0,Uhříněves-západ
+P8-1169,P08,2026-11-30,130699,Dolní Kobylisy,305987,U Dolních Kobylis,100.0,0.0,100.0,U Dolních Kobylis
+P9-0026,P09,2026-11-30,317021,U Harfy,131270,Na Harfě,100.0,0.0,100.0,Na Harfě
+P4-1774,P04,2026-11-30,127906,Děkanka,127621,Na Zelené lišce,100.0,0.0,100.0,Na Zelené lišce
+P7-0097,P07,2026-11-30,130168,Královská obora,332763,Výstaviště,100.0,0.0,100.0,Výstaviště
+P8-1176,P08,2026-11-30,130478,Horní Kobylisy,130443,Za střelnicí,100.0,0.0,100.0,Za střelnicí
+P9-0113,P09,2026-11-30,131407,Střížkov-Lovosická,332089,Prosek Park,99.25,0.0,98.49,Prosek Park
+P18-0115,P18,2026-11-30,131458,Letňany-průmyslový obvod,331091,Letňanské zahrady,98.84,0.0,97.7,Letňanské zahrady
+P3-0705,P03,2026-11-30,127361,Nákladové nádraží,315761,Na Vackově,97.24,2.76,94.47,U nákladového nádraží
+P18-0005,P18,2026-11-30,131440,Letňany-sever,331091,Letňanské zahrady,96.24,2.87,93.36,Letňanské zahrady
+P3-0608,P03,2026-11-30,127442,Chmelnice,127426,Na Krejcárku,93.55,6.45,87.09,Na Krejcárku
+P9-0105,P09,2026-11-30,131385,Starý Prosek,131369,Na vyhlídce,93.02,2.87,90.16,Na Vyhlídce
+P4-1221,P04,2026-11-30,127698,Horní Jeremenkova,127892,Dvorce,92.78,7.22,85.56,Dvorce
+P9-0007,P09,2026-11-30,131300,Libeň-průmyslový obvod,131334,U svobodárny,90.04,0.0,80.09,U svobodárny
+P4-1428,P04,2026-11-30,127621,Na Zelené lišce,127906,Děkanka,85.66,0.0,71.31,Děkanka
+P3-0500,P03,2026-11-30,127515,Flora,127523,Řipská,84.25,15.75,68.5,Řipská
+P3-0614,P03,2020-07-31,127442,Chmelnice,127426,Na Krejcárku,83.42,16.58,66.84,Na Krejcárku
+P1-0606,P01,2026-11-30,127141,Dolní malostranský obvod,127094,Horní malostranský obvod,83.24,16.76,66.49,Horní malostranský obvod
+P7-0046,P07,2026-11-30,130320,Letenské sady,130311,Nad letenským tunelem,81.7,18.3,63.4,Nad letenským tunelem
+P1-0452,P01,2026-11-30,127078,Vodičkova,127051,Jindřišský obvod,81.57,18.43,63.14,Jindřišský obvod
+P9-0152,P09,2026-11-30,131261,Vysočany-jih,131253,Hloubětín-průmyslový obvod,79.72,20.28,59.43,Hloubětín-průmyslový obvod
+P5-1119,P05,2026-11-30,128821,Smíchovské nádraží,342068,Smíchov-City,79.45,0.0,58.89,Smíchov-City
+P7-0054,P07,2026-11-30,130311,Nad letenským tunelem,130133,Veletržní palác,78.39,21.59,56.8,Veletržní palác
+P3-0504,P03,2026-11-30,127515,Flora,127523,Řipská,77.53,22.47,55.07,Řipská
+P18-0011,P18,2026-11-30,131415,Letňany-západ,131156,Letňany-u Proseku,77.07,14.64,62.43,Letňany-u Proseku
+P3-0636,P03,2026-11-30,127353,Židovské pece,127451,Jarov,76.35,14.67,61.68,Jarov
+P2-0453,P02,2026-11-30,127272,Na Kleovce,127175,Londýnská,76.04,23.96,52.09,Londýnská
+P9-0027,P09,2026-11-30,317021,U Harfy,131270,Na Harfě,75.44,10.83,64.61,Na Harfě
+P1-0250,P01,2026-11-30,127019,Haštalský obvod,127027,Jakubský obvod,75.08,24.92,50.15,Jakubský obvod
+P2-0390,P02,2026-11-30,127248,U Riegrových sadů,127221,Na Smetance,74.55,25.45,49.09,Na Smetance
+P2-0605,P02,2020-03-31,127299,Nuselské údolí,305804,Nad Nuselským údolím,74.39,25.61,48.77,Nad Nuselským údolím
+P3-0447,P03,2026-11-30,127531,U Olšan,127540,Náměstí Jiřího z Poděbrad,74.37,25.63,48.75,Náměstí Jiřího z Poděbrad
+P10-0205,P10,2026-11-30,132268,Vršovice-západ,132276,Francouzská-Voroněžská,74.31,25.4,48.91,Francouzská-Voroněžská
+P1-0505,P01,2026-11-30,127027,Jakubský obvod,127035,Petrský obvod,74.0,20.41,53.59,Petrský obvod
+P9-0025,P09,2026-11-30,317021,U Harfy,131270,Na Harfě,73.75,26.25,47.51,Na Harfě
+P7-0112,P07,2026-11-30,130257,Ortenovo náměstí,130281,Holešovický přístav,73.56,26.44,47.12,Holešovický přístav
+P1-0283,P01,2026-11-30,127001,Josefov,126993,Betlémský obvod,72.81,27.19,45.62,Betlémský obvod
+P1-0231,P01,2026-11-30,127001,Josefov,127019,Haštalský obvod,71.27,28.73,42.54,Haštalský obvod
+P10-1215,P10,2026-11-30,127493,Olšanské hřbitovy,132411,Třebešín,70.89,29.11,41.77,Třebešín
+P3-0300,P03,2026-11-30,127353,Židovské pece,127337,Na Ohradě,70.74,29.26,41.49,Na Ohradě
+P2-0456,P02,2026-11-30,127272,Na Kleovce,127175,Londýnská,68.63,31.37,37.26,Londýnská
+P3-0382,P03,2026-11-30,127558,Škroupovo náměstí,127566,Sladkovského náměstí,68.21,31.79,36.41,Sladkovského náměstí
+P7-0048,P07,2026-11-30,130311,Nad letenským tunelem,130133,Veletržní palác,64.32,35.68,28.64,Veletržní palác
+P1-0596,P01,2026-11-30,127035,Petrský obvod,127043,Masarykovo nádraží,64.04,14.29,42.38,Masarykovo nádraží
+P3-0104,P03,2026-11-30,127566,Sladkovského náměstí,127582,Kostnické náměstí,63.44,7.56,34.43,Kostnické náměstí
+P7-0098,P07,2026-11-30,130249,Staré Holešovice,130117,Nádraží Bubny,63.39,36.61,26.78,Nádraží Bubny
+P1-0447,P01,2026-11-30,127051,Jindřišský obvod,127078,Vodičkova,61.47,38.53,22.94,Vodičkova
+P6-0095,P06,2026-11-30,129453,Dolní a Horní Šárka,129275,Hanspaulka,60.94,39.06,21.88,Hanspaulka
+P7-0081,P07,2026-11-30,130125,Bubny,130117,Nádraží Bubny,60.02,39.98,20.04,Nádraží Bubny
+P6-1245,P06,2026-11-30,129534,Nádraží Dejvice,332798,Ústřední vojenská nemocnice,59.29,0.0,18.59,Ústřední vojenská nemocnice
+P2-0184,P02,2026-11-30,127299,Nuselské údolí,127302,Vyšehrad,59.13,5.49,23.74,Vyšehrad
+P4-1325,P04,2026-11-30,128155,Staré Podolí,127931,Na Pankráci,58.44,41.56,16.88,Na Pankráci
+P6-1172,P06,2026-11-30,305928,Hradčanská-východ,129534,Nádraží Dejvice,58.32,41.68,16.64,Nádraží Dejvice
+P3-0430,P03,2026-11-30,127531,U Olšan,127540,Náměstí Jiřího z Poděbrad,57.95,42.05,15.9,Náměstí Jiřího z Poděbrad
+P5-3777,P05,2026-11-30,128660,Jinonická,128759,Pod Vidoulí,57.73,42.27,15.45,Pod Vidoulí
+P3-0157,P03,2026-11-30,127418,Pod Pražačkou,127396,Komenského náměstí,57.61,10.73,25.96,Komenského náměstí
+P6-1270,P06,2026-11-30,129275,Hanspaulka,129518,Vysoké školy,57.34,42.66,14.67,Vysoké školy
+P7-0029,P07,2026-11-30,130141,U Sparty,130133,Veletržní palác,56.97,43.03,13.93,Veletržní palác
+P6-1273,P06,2026-11-30,129526,Úřednická kolonie,129518,Vysoké školy,55.17,44.83,10.34,Vysoké školy
+P3-0446,P03,2026-11-30,127531,U Olšan,127540,Náměstí Jiřího z Poděbrad,54.9,45.09,9.81,Náměstí Jiřího z Poděbrad
+P8-1473,P08,2026-11-30,130478,Horní Kobylisy,306363,Nové Ďáblice,54.22,39.91,14.31,Nové Ďáblice
+P7-0024,P07,2026-11-30,130141,U Sparty,130133,Veletržní palác,53.81,46.19,7.62,Veletržní palác
+P4-1034,P04,2026-11-30,127892,Dvorce,127884,Braník-Nad lomem,53.44,46.56,6.87,Braník-Nad lomem
+P1-0519,P01,2026-11-30,127019,Haštalský obvod,127027,Jakubský obvod,52.9,47.1,5.8,Jakubský obvod
+P4-1219,P04,2026-11-30,127892,Dvorce,127698,Horní Jeremenkova,52.58,47.42,5.16,Horní Jeremenkova
+P8-0135,P08,2026-11-30,130966,Karlín-západ,127400,Vrch Žižkov,52.07,47.93,4.14,Vrch Žižkov
+P10-0116,P10,2026-11-30,132225,Vršovice-u Botiče,132209,Vršovice-výtopna,51.96,48.04,3.91,Vršovice-výtopna
+P8-0449,P08,2026-11-30,131008,U libeňského zámku,332151,Libeňský přístav,51.76,0.0,3.53,Libeňský přístav
+P3-0371,P03,2026-11-30,127566,Sladkovského náměstí,127558,Škroupovo náměstí,51.73,48.27,3.45,Škroupovo náměstí
+P5-2643,P05,2026-11-30,128686,Malvazinka,128660,Jinonická,51.63,48.37,3.26,Jinonická
+P2-0358,P02,2026-11-30,127205,Nad muzeem,127167,Náměstí Míru,51.35,48.65,2.71,Náměstí Míru
+P7-0063,P07,2026-11-30,130125,Bubny,130133,Veletržní palác,51.0,49.0,2.0,Veletržní palác
+P3-0439,P03,2020-07-31,127540,Náměstí Jiřího z Poděbrad,127531,U Olšan,50.74,49.26,1.48,U Olšan
+P3-0285,P03,2026-11-30,127353,Židovské pece,127345,Vápenka,50.64,49.36,1.28,Vápenka
+P2-0345,P02,2026-11-30,127167,Náměstí Míru,127221,Na Smetance,48.69,25.75,22.94,Na Smetance
+P3-0187,P03,2026-11-30,127370,Vrch Svatého kříže,127396,Komenského náměstí,45.81,14.43,6.04,Komenského náměstí
+P2-0509,P02,2026-11-30,132268,Vršovice-západ,127264,Havlíčkovy sady,42.5,22.27,7.35,Havlíčkovy sady
