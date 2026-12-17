@@ -47,12 +47,12 @@ export function MultiSelect({ label, values, selected, onChange, display }) {
       <details className="multi-select" ref={menuRef}>
         <summary>
           <span className="selection-chips" aria-label={`${label}: ${selected.length ? `${selected.length} vybráno` : "všechny"}`}>
-            {selected.length === 0 ? (
+            {selected.length === 0 || selected.length === values.length ? (
               <span className="selection-placeholder">Všechny</span>
-            ) : selected.slice(0, 2).map((value) => (
+            ) : selected.slice(0, 1).map((value) => (
               <span className="chip" key={value}>{display?.(value) ?? value}</span>
             ))}
-            {selected.length > 2 ? <span className="chip-overflow">+{selected.length - 2}</span> : null}
+            {selected.length > 1 && selected.length < values.length ? <span className="chip-overflow">+{selected.length - 1}</span> : null}
           </span>
           <IconChevronDown size={16} stroke={1.8} aria-hidden="true" />
         </summary>
@@ -133,15 +133,15 @@ export function ToolbarActions({ loading, hasActiveFilters, shareStatus, onShare
       <div className="toolbar-buttons">
         <button type="button" className="icon-action" onClick={onShare}>
           <IconShare size={16} stroke={1.7} aria-hidden="true" />
-          Sdílet výběr
+          Kopírovat odkaz
         </button>
         <button type="button" className="icon-action" onClick={onReset} disabled={!hasActiveFilters}>
           <IconRefresh size={16} stroke={1.7} aria-hidden="true" />
-          Obnovit
+          Výchozí filtry
         </button>
       </div>
       <span className={`toolbar-status${loading ? " is-loading" : ""}`} role="status" aria-live="polite">
-        {loading ? "Aktualizuji data…" : shareStatus}
+        {loading ? "Načítám výsledky…" : shareStatus}
       </span>
     </div>
   );
@@ -150,7 +150,7 @@ export function ToolbarActions({ loading, hasActiveFilters, shareStatus, onShare
 export function SameZonesToggle({ checked, onChange }) {
   return (
     <div className="filter-control">
-      <span className="filter-label" id="same-zones-label">Rozšiřování zón</span>
+      <span className="filter-label" id="same-zones-label">Výběr úseků</span>
       <label className="same-zones-toggle">
         <input
           type="checkbox"
@@ -158,7 +158,7 @@ export function SameZonesToggle({ checked, onChange }) {
           aria-describedby="same-zones-label"
           onChange={(event) => onChange(event.target.checked)}
         />
-        Jen úseky, které existují celé období
+        Jen stejné úseky po celé období
       </label>
     </div>
   );

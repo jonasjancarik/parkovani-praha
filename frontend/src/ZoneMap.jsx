@@ -96,7 +96,7 @@ export function ZoneMap({ point, radius, geometry, zones, bounds, onPick }) {
       ref={elementRef}
       className="zone-map"
       role="application"
-      aria-label="Mapa Prahy. Kliknutím vyberete místo, pro které chcete zobrazit okolní parkovací zóny."
+      aria-label="Mapa Prahy. Kliknutím vyberete místo."
     />
   );
 }

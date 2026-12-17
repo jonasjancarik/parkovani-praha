@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { IconInfoCircle } from "@tabler/icons-react";
 import { EChart } from "./EChart.jsx";
 import { formatMonth, materializeMonthlyRows, niceAxisMax, spreadLabels } from "./chartData.js";
 import { SOCIAL_NOTE, SOCIAL_OPTIONS, mergeSeries } from "./parkerGroups.js";
@@ -172,7 +171,7 @@ function AnalysisHeader({ title, subtitle, children }) {
     <div className="analysis-heading">
       <div>
         <h2>{title}</h2>
-        <p>{subtitle}</p>
+        {subtitle ? <p>{subtitle}</p> : null}
       </div>
       {children}
     </div>
@@ -186,19 +185,17 @@ function TrendBreakdown({ analytics, reduceMotion }) {
       rows: analytics.spaces_by_zone,
       seriesLabels: ZONE_LABELS,
       seriesColors: ZONE_COLORS,
-      title: "Kapacita podle typu zóny",
-      subtitle: "Vývoj počtu parkovacích míst v regulovaných zónách",
+      title: "Vývoj počtu míst podle typu zóny",
     },
     permits: {
       rows: analytics.permits_by_type,
       title: "Oprávnění podle typu",
-      subtitle: "Složení vydaných parkovacích oprávnění v čase; bez souhrnných záznamů a budov dál než 500 m od úseku zóny",
     },
     parkers: {
       rows: analytics.parkers_by_type,
       seriesColors: PARKER_COLORS,
       title: "Kdo v zónách parkuje",
-      subtitle: "Vývoj odhadovaného počtu parkujících podle skupiny",
+      subtitle: "Odhad počtu zaparkovaných aut podle skupiny.",
     },
   }[mode];
   const option = useMemo(
@@ -215,7 +212,7 @@ function TrendBreakdown({ analytics, reduceMotion }) {
     <section className="analysis-section trend-breakdown">
       <AnalysisHeader title={configuration.title} subtitle={configuration.subtitle}>
         <ChartToggle
-          label="Podrobnost vývoje"
+          label="Co porovnat"
           value={mode}
           onChange={setMode}
           options={[
@@ -225,7 +222,7 @@ function TrendBreakdown({ analytics, reduceMotion }) {
           ]}
         />
       </AnalysisHeader>
-      <EChart option={option} className="analysis-chart analysis-chart-wide" ariaLabel={`${configuration.title}: ${configuration.subtitle}`} />
+      <EChart option={option} className="analysis-chart analysis-chart-wide" ariaLabel={configuration.title} />
     </section>
   );
 }
@@ -301,7 +298,7 @@ function CompositionSection({ analytics, reduceMotion }) {
     <section className="analysis-section composition-section">
       <div className="composition-grid">
         <div className="composition-panel zone-composition">
-          <AnalysisHeader title="Složení parkovací kapacity" subtitle="Podíl míst podle typu regulované zóny" />
+          <AnalysisHeader title="Podíl míst podle typu zóny" subtitle="Za každý úsek počítáme průměrný počet míst ve vybraném období." />
           <div className="share-bar" aria-hidden="true">
             {analytics.zone_mix.map((row, index) => (
               <span
@@ -328,14 +325,14 @@ function CompositionSection({ analytics, reduceMotion }) {
         </div>
         <div className="composition-panel parker-composition">
           <AnalysisHeader
-            title="Složení parkujících podle městské části"
-            subtitle="Podíl skupin na zaparkovaných autech, seřazeno podle podílu rezidentů"
+            title="Kdo parkuje v jednotlivých městských částech"
+            subtitle="Nahoře jsou městské části s nejvyšším podílem rezidentů."
           />
           <EChart
             option={parkerOption}
             className="parker-share-chart"
             style={{ height: 66 + Math.max(districtCount, 1) * PARKER_ROW_HEIGHT }}
-            ariaLabel="Složení skupin parkujících podle městské části"
+            ariaLabel="Podíly zaparkovaných aut podle skupiny a městské části"
           />
         </div>
       </div>
@@ -349,7 +346,7 @@ function changeScatterOption(rows) {
     grid: { left: 58, right: 20, top: 24, bottom: 42 },
     tooltip: {
       trigger: "item",
-      formatter: ({ data }) => `${data[3]}<br/>Start: ${numberFormat.format(data[0])}<br/>Roční změna: ${numberFormat.format(data[1])}`,
+      formatter: ({ data }) => `${data[3]}<br/>Na začátku: ${numberFormat.format(data[0])}<br/>Roční změna: ${numberFormat.format(data[1])}`,
     },
     xAxis: { type: "value", name: "Oprávnění na začátku", nameLocation: "middle", nameGap: 28, nameTextStyle: axisText, axisLabel: axisText, splitLine },
     yAxis: { type: "value", name: "Roční změna", nameTextStyle: axisText, axisLabel: axisText, splitLine },
@@ -392,7 +389,7 @@ function histogramOption(rows) {
     xAxis: {
       type: "category",
       data: bins.map((bin) => numberFormat.format(bin.start)),
-      name: "Roční změna oprávnění",
+      name: "Roční změna počtu oprávnění",
       nameLocation: "middle",
       nameGap: 30,
       nameTextStyle: axisText,
@@ -415,14 +412,16 @@ function ChangeSection({ analytics, reduceMotion }) {
   return (
     <section className="analysis-section change-section">
       <AnalysisHeader
-        title="Jak se mění počet oprávnění v jednotlivých lokalitách"
-        subtitle="Každý bod představuje jednu základní sídelní jednotku; změna je přepočtená na jeden rok"
+        title="Průměrná roční změna počtu oprávnění podle lokality"
+        subtitle={mode === "scatter"
+          ? "Každý bod představuje jednu lokalitu (základní sídelní jednotku). Body pod nulou znamenají úbytek oprávnění."
+          : "Výška sloupce ukazuje počet lokalit s podobnou změnou. Záporné hodnoty znamenají úbytek oprávnění."}
       >
         <ChartToggle
           label="Zobrazení změn"
           value={mode}
           onChange={setMode}
-          options={[{ value: "scatter", label: "Souvislosti" }, { value: "histogram", label: "Rozložení" }]}
+          options={[{ value: "scatter", label: "Podle počtu na začátku" }, { value: "histogram", label: "Počet lokalit" }]}
         />
       </AnalysisHeader>
       <EChart option={option} className="analysis-chart change-chart" ariaLabel="Roční změna počtu parkovacích oprávnění v základních sídelních jednotkách" />
@@ -514,7 +513,7 @@ function forecastOption(rows, district) {
         lineStyle: { width: 2.1, color: lineGradient(SLATE, "#aeb6c0") },
       },
       {
-        name: "Predikce",
+        name: "Odhad",
         type: "line",
         showSymbol: false,
         data: forecastWithGaps.map((row) => [row.date, row.value]),
@@ -544,11 +543,19 @@ function PressureAndForecast({ analytics, reduceMotion }) {
     <section className="analysis-section pressure-forecast-section">
       <div className="pressure-forecast-grid">
         <div>
-          <AnalysisHeader title="Lokality s nejvyšším tlakem" subtitle={`Oprávnění na jedno parkovací místo v šesti nejzatíženějších lokalitách${compact ? "" : ". Najetím na čáru ji zvýrazníte."}`} />
-          <EChart option={pressureOption} className="analysis-chart pressure-chart" ariaLabel="Vývoj tlaku na parkování v šesti nejzatíženějších lokalitách" />
+          <AnalysisHeader
+            title="Kde připadá na místo nejvíc oprávnění"
+            subtitle="Graf sleduje až šest lokalit s nejvyšším poměrem v posledním dostupném měsíci."
+          />
+          <EChart option={pressureOption} className="analysis-chart pressure-chart" ariaLabel="Vývoj počtu oprávnění na místo ve vybraných lokalitách" />
         </div>
         <div>
-          <AnalysisHeader title="Výhled tlaku na parkování" subtitle="Dvanáctiměsíční trend podle posledních 24 měsíců">
+          <AnalysisHeader
+            title="Výhled počtu oprávnění na místo"
+            subtitle={analytics.forecast.some((row) => row.district === district && row.kind === "Predikce")
+              ? "Odhad na další rok prodlužuje trend z vybraného období. Počítáme nejvýše s 24 posledními měřeními."
+              : "Pro odhad potřebujeme alespoň dvě měsíční měření."}
+          >
             <label className="forecast-select">
               <span>Městská část</span>
               <select value={district} onChange={(event) => setSelectedDistrict(event.target.value)}>
@@ -556,8 +563,7 @@ function PressureAndForecast({ analytics, reduceMotion }) {
               </select>
             </label>
           </AnalysisHeader>
-          <EChart option={forecastChart} className="analysis-chart forecast-chart" ariaLabel={`Dvanáctiměsíční výhled tlaku na parkování pro ${districtLabel(district)}`} />
-          <p className="forecast-note"><IconInfoCircle size={14} stroke={1.5} /> Predikce prodlužuje současný trend; nejde o závazný scénář.</p>
+          <EChart option={forecastChart} className="analysis-chart forecast-chart" ariaLabel={`Výhled počtu oprávnění na místo pro ${districtLabel(district)}`} />
         </div>
       </div>
     </section>
@@ -583,9 +589,9 @@ export function AnalyticsSections({ analytics: sourceAnalytics, socialAsResident
   return (
     <div className="analytics-sections">
       <div className="analytics-intro">
-        <span>Podrobnější analýzy</span>
+        <span>Podrobné srovnání</span>
         <div className="analytics-intro-notes">
-          <p>Období, městská část a typ zóny platí všude; část dne ovlivňuje jen složení parkujících.</p>
+          <p>Doba měření ovlivňuje jen grafy zaparkovaných aut.</p>
           <p>{SOCIAL_NOTE}</p>
         </div>
         <ChartToggle

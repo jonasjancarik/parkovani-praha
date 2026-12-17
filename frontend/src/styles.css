@@ -106,11 +106,6 @@ h1, h2, p { margin-top: 0; }
   font: 400 clamp(38px, 3.2vw, 50px)/1.03 "Newsreader", Georgia, serif;
   letter-spacing: -.025em;
 }
-.explorer-head .subtitle {
-  margin-bottom: 0;
-  font: 400 22px/1.2 "Newsreader", Georgia, serif;
-  color: #3b3933;
-}
 .explainer {
   max-width: 62ch;
   margin: 14px 0 0;
@@ -342,7 +337,6 @@ td, th { text-align: right; padding: 4px 7px; white-space: nowrap; }
 .data-table-view thead { position: sticky; z-index: 2; top: 0; background: var(--paper); }
 .data-table-view tbody tr:hover { background: rgba(255,255,255,.34); }
 
-.eyebrow { color: var(--red); text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 600; }
 
 .analytics-sections {
   border-top: 1px solid var(--ink);
@@ -469,15 +463,6 @@ td, th { text-align: right; padding: 4px 7px; white-space: nowrap; }
   color: #4f4c45;
   font-size: 12px;
 }
-.forecast-note {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: -3px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .address-toolbar {
   display: grid;
   grid-template-columns: minmax(280px, 1.7fr) minmax(120px, .45fr) minmax(170px, .6fr) auto;
@@ -612,10 +597,11 @@ td, th { text-align: right; padding: 4px 7px; white-space: nowrap; }
 
 @media (max-width: 760px) {
   .app-shell { padding-inline: 16px; }
-  .masthead { grid-template-columns: 1fr auto; height: auto; min-height: 60px; }
+  .masthead { grid-template-columns: 1fr auto; height: auto; min-height: 60px; padding-top: 12px; }
   .masthead nav { grid-row: 2; grid-column: 1 / -1; height: 42px; }
   .masthead nav a { padding-left: 0; padding-right: 0; white-space: nowrap; }
-  .data-date { display: none; }
+  .data-date { grid-area: 1 / 2; font-size: 11px; }
+  .data-date svg { display: none; }
   .explorer-head { display: block; padding: 28px 0 0; }
   .explorer-head h1 { font-size: 39px; }
   .view-tabs { margin-top: 22px; }

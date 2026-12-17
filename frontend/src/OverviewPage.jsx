@@ -136,20 +136,18 @@ function TrendSection({ overview }) {
         <h2 id="trend-heading">{TREND_HEADINGS[trend] ?? "Kolik oprávnění připadá na jedno místo"}</h2>
         <p>
           Od {since} počet oprávnění na místo ve stejných {formatNumber(zones)} úsecích
-          {" "}{ratioChangeClause(first, last)}. V celé Praze dnes připadá na místo
-          {" "}{formatRatio(city.permits_per_space)} oprávnění.
+          {" "}{ratioChangeClause(first, last)}. Za celou Prahu je to {formatRatio(city.permits_per_space)}.
         </p>
         <p>
-          Aby rozšiřování zón nezkreslilo vývoj, graf sleduje jen úseky s místy v každém
-          dostupném měsíci. Mají {formatNumber(spaces)} míst
-          {share != null ? `, tedy ${formatPercent(share)} dnešní kapacity` : ""}.
-          Mezery v čáře označují chybějící údaje.
+          Graf sleduje jen úseky s parkovacími místy v každém dostupném měsíci. Zahrnuje {formatNumber(spaces)} míst
+          {share != null ? `, tedy ${formatPercent(share)} všech míst v zónách` : ""}.
+          Mezery označují měsíce bez dat.
         </p>
         <a
           className="overview-link"
           href={explorerHref({ metric: "pressure", start: `${series[0].date.slice(0, 7)}-01`, sameZones: true })}
         >
-          Prozkoumat vývoj podrobně <IconArrowRight size={15} stroke={1.7} aria-hidden="true" />
+          Zobrazit podrobný vývoj <IconArrowRight size={15} stroke={1.7} aria-hidden="true" />
         </a>
       </div>
       <EChart
@@ -183,7 +181,6 @@ function DistrictSection({ overview }) {
             {fall ? `v ${districtLocative(fall.district)} (${formatRatioChange(fall.ratio_change)})` : null}.
           </p>
         ) : null}
-        <p>Kliknutím na městskou část otevřete její podrobný vývoj.</p>
       </div>
       <div className="overview-table-wrap">
         <table className="district-table overview-districts">
@@ -214,8 +211,7 @@ function DistrictSection({ overview }) {
           </tbody>
         </table>
         <p className="data-note">
-          Údaje za {formatMonth(overview.latest_date)}. Městské části, které mají v zónách méně
-          než {formatNumber(overview.min_ranked_spaces)} parkovacích míst, v tabulce nejsou.
+          {formatMonth(overview.latest_date)} · Městské části s alespoň {formatNumber(overview.min_ranked_spaces)} místy v zónách.
         </p>
       </div>
     </section>
@@ -238,7 +234,7 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
         if (!data?.parts) return "";
         const lines = [
           `<strong>${data.name}</strong>`,
-          `${formatPercent(data.share)} zaparkovaných aut, přibližně ${formatNumber(data.cars)} aut`,
+          `Přibližně ${formatNumber(data.cars)} aut (${formatPercent(data.share)})`,
         ];
         if (data.parts.length > 1) {
           const parts = data.parts.map((part) => part.toLowerCase());
@@ -305,15 +301,13 @@ function ParkerSection({ parkers }) {
           v noci <strong>{occupancyPercent.format(night.occupancy)}</strong>.
         </p>
         <p>
-          Za {formatMonth(day.date)} srovnáváme stejných {formatNumber(day.zones)} úseků
-          s {formatNumber(day.spaces)} místy. Započítáváme jen úseky s denním i nočním
-          měřením a stejným počtem míst.
+          Obě měření za {formatMonth(day.date)} zahrnují stejných {formatNumber(day.zones)} úseků
+          s celkem {formatNumber(day.spaces)} místy.
         </p>
         {hasGroups ? (
           <p>
-            Graf ukazuje podíly mezi zaparkovanými auty. Rezidenti zahrnují i držitele
-            sociálních oprávnění, podnikatelé odpovídají abonentům. Mezi ostatní patří
-            i carsharing a ekologická oprávnění.
+            Rezidenti zahrnují i držitele sociálních oprávnění. Podnikatelé jsou v datech TSK
+            vedeni jako abonenti. Do ostatních patří i carsharing a ekologická oprávnění.
           </p>
         ) : null}
       </div>
@@ -361,11 +355,11 @@ function ParkerMix({ parkers }) {
         <EChart
           option={option}
           className="parker-treemap"
-          ariaLabel={`Komu patří zaparkovaná auta, ${PERIOD_LABELS[period.period]?.toLowerCase() ?? period.period}`}
+          ariaLabel={`Kdo v zónách parkuje, ${PERIOD_LABELS[period.period]?.toLowerCase() ?? period.period}`}
         />
         {/* Small tiles have no room for their names, so the table doubles as the legend. */}
         <table className="parker-table">
-          <caption className="sr-only">Podíl zaparkovaných aut podle toho, komu patří</caption>
+          <caption className="sr-only">Podíl jednotlivých skupin na počtu zaparkovaných aut</caption>
           <thead>
             <tr>
               <th scope="col">Kdo parkuje</th>
@@ -414,25 +408,21 @@ function AddressSection() {
     try {
       const response = await fetch(`/api/address/search?${new URLSearchParams({ q: text })}`);
       if (response.status === 404) {
-        setSearch({ loading: false, error: "Tuhle adresu jsme v Praze nenašli. Zkuste přidat číslo domu nebo čtvrť, případně vyberte místo na mapě." });
+        setSearch({ loading: false, error: "Adresu jsme v Praze nenašli. Doplňte číslo domu nebo čtvrť." });
         return;
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const point = await response.json();
       window.location.assign(`./?${addressStateToSearch({ point, label: point.label }, {})}`);
     } catch {
-      setSearch({ loading: false, error: "Adresu se nepodařilo vyhledat. Zkuste to znovu, nebo vyberte místo na mapě." });
+      setSearch({ loading: false, error: "Vyhledávání adres teď nefunguje. Vyberte místo na mapě." });
     }
   };
 
   return (
     <section className="overview-section" aria-labelledby="address-heading">
       <div className="overview-text">
-        <h2 id="address-heading">A co u vás?</h2>
-        <p>
-          Pro kteroukoli adresu ukážeme, kolik parkovacích míst a oprávnění je
-          v docházkové vzdálenosti a jak bývají místa obsazená.
-        </p>
+        <h2 id="address-heading">Parkování v okolí adresy</h2>
       </div>
       <div className="overview-address">
         {searchAvailable ? (
@@ -472,22 +462,18 @@ function DataSection({ latestDate, downloadedOn }) {
       </div>
       <div className="overview-prose">
         <p>
-          Data poskytuje Technická správa komunikací přes svůj{" "}
-          <a href="https://zps.tsk-praha.cz/">portál zón placeného stání</a>.{" "}
-          {downloadedOn
-            ? `Náš poslední export z portálu je z ${isoToCzech(downloadedOn)}, nejnovější měsíc v datech je ${formatMonth(latestDate)}.`
-            : `Nejnovější měsíc v datech je ${formatMonth(latestDate)}.`}
+          Data poskytuje Technická správa komunikací (TSK) na{" "}
+          <a href="https://zps.tsk-praha.cz/">portálu zón placeného stání</a>.
+          Nejnovější údaje jsou za {formatMonth(latestDate)}.
+          {downloadedOn ? ` Data jsme stáhli ${isoToCzech(downloadedOn)}.` : ""}
         </p>
         <p>
-          Oprávnění na jedno místo říká, kolik platných parkovacích oprávnění připadá na jedno
-          parkovací místo v zónách. Hodnota nad 1 znamená, že oprávnění je víc než míst.
-          Neznamená to, že se auta nevejdou, protože všechna neparkují ve stejnou chvíli,
-          ale čím je číslo vyšší, tím hůř se místo hledá.
+          Více oprávnění než míst ještě neznamená plné zóny. Auta neparkují všechna najednou.
         </p>
         <p>
-          Do počtů se nezapočítávají oprávnění budov dál než 500 m od nejbližšího úseku zóny
-          (asi 2 %) a souhrnné záznamy bez konkrétního místa, zejména ekologická oprávnění
-          vedená na jedné adrese. Součty jsou proto nižší než ve zdrojových datech TSK.
+          Součty jsou nižší než u TSK. Vynecháváme oprávnění pro budovy vzdálené přes 500 m
+          od nejbližšího úseku (asi 2 % oprávnění) a souhrnné záznamy bez konkrétní polohy,
+          zejména u ekologických oprávnění.
         </p>
       </div>
     </section>

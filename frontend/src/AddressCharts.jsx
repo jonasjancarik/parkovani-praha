@@ -127,13 +127,7 @@ function breakdownLines(rows, labels) {
     }));
 }
 
-const WHERE = {
-  zone: { in: "v úseku", permits: "pro adresy u tohoto úseku" },
-  circle: { in: "ve všech úsecích v okruhu", permits: "pro adresy u úseků v okruhu" },
-};
-
 export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAsResidents = true }) {
-  const where = WHERE[scope];
   const charts = useMemo(() => {
     const rows = series.map((row) => {
       const parkers = socialAsResidents ? mergeColumns(row.parkers, "socialni", "rezidentska") : row.parkers;
@@ -146,7 +140,6 @@ export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAs
     return [
       {
         title: "Oprávnění a místa",
-        note: `Počet vydaných oprávnění a parkovacích míst ${where.in}`,
         option: timeOption(rows, [
           { key: "permits", name: "Parkovací oprávnění", color: RED },
           { key: "spaces", name: "Parkovací místa", color: TEAL },
@@ -155,8 +148,8 @@ export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAs
       {
         title: "Obsazenost a respektovanost",
         note: scope === "circle"
-          ? "Podíl obsazených míst a podíl aut, která parkují oprávněně, vážený počtem míst v úsecích"
-          : "Podíl obsazených míst a podíl aut, která parkují oprávněně",
+          ? "Čím víc míst úsek má, tím víc ovlivní průměr."
+          : "Podíl obsazených míst a podíl aut, která parkují oprávněně.",
         option: timeOption(rows, [
           { key: "occupancy", name: "Obsazenost", color: MUTED[1] },
           { key: "respect", name: "Respektovanost", color: MUTED[4] },
@@ -164,24 +157,23 @@ export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAs
       },
       {
         title: "Kdo tu parkuje",
-        note: `Odhad počtu obsazených míst podle skupiny ${where.in}`,
+        note: "Odhad počtu aut podle skupiny a počet volných míst.",
         option: timeOption(rows, breakdownLines(rows, PARKER_LABELS), { ...settings, stacked: true }),
       },
       {
         title: "Oprávnění podle typu",
-        note: `Složení vydaných oprávnění ${where.permits}`,
         option: timeOption(rows, breakdownLines(rows, PERMIT_LABELS), { ...settings, stacked: true }),
       },
     ];
-  }, [series, reduceMotion, where, scope, socialAsResidents]);
+  }, [series, reduceMotion, scope, socialAsResidents]);
 
   return (
     <div className="reference-charts">
       {charts.map((chart) => (
         <div key={chart.title}>
           <h3>{chart.title}</h3>
-          <p>{chart.note}</p>
-          <EChart option={chart.option} className="address-chart" ariaLabel={`${chart.title}: ${chart.note}`} />
+          {chart.note ? <p>{chart.note}</p> : null}
+          <EChart option={chart.option} className="address-chart" ariaLabel={chart.title} />
         </div>
       ))}
     </div>

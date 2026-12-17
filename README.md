@@ -109,8 +109,8 @@ carry filters but no page name, still open the explorer.
 
 ### Address report
 
-`Okolí adresy` (`/?page=address`) shows the paid-parking zones within walking
-distance of an address or of a point picked on the map. For a radius of 100–1500 m
+`Okolí adresy` (`/?page=address`) includes whole paid-parking sections that intersect
+a straight-line radius around the selected address or map point. For a radius of 100–1500 m
 it reports parking spaces, permits per space, occupancy and compliance, the
 development of capacity, the history of permits, occupancy, parkers and permit
 types for all zones in the circle added up (only months with data for every
@@ -119,7 +119,7 @@ the same figures for other radii, and the history of the zone the address lies i
 The zone list downloads as CSV or GeoJSON, and the page address carries the
 selection, so it can be shared.
 
-Only zones from the same city district as the address are counted. The capacity
+The nearest parking section determines which city district is included. The capacity
 total covers the months for which every zone in the circle has data, so a zone that
 appears later does not look like added capacity; with many zones this period can be
 short, and the page states it under the chart.

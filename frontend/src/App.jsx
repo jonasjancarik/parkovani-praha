@@ -336,11 +336,11 @@ function DistrictTable({ districts, month }) {
   return (
     <section className="district-section" aria-labelledby="district-heading">
       <div className="section-heading">
-        <h2 id="district-heading">Porovnání městských částí</h2>
-        <p>Oprávnění na 1 parkovací místo, {month}</p>
+        <h2 id="district-heading">{districts.length === 5 ? "Pět městských částí s nejvíce oprávněními na místo" : "Oprávnění podle městské části"}</h2>
+        <p>{month}</p>
       </div>
       <table className="district-table">
-        <caption className="sr-only">Pět městských částí, kde na jedno parkovací místo připadá nejvíc oprávnění</caption>
+        <caption className="sr-only">Městské části s nejvíce oprávněními na místo</caption>
         <thead>
           <tr>
             <th scope="col">Městská část</th>
@@ -364,10 +364,6 @@ function DistrictTable({ districts, month }) {
           ))}
         </tbody>
       </table>
-      <p className="data-note">
-        Pozn.: Zahrnuje aktivní oprávnění a veřejná i neveřejná parkovací místa v regulovaných zónách.
-        Do počtů se nezapočítávají oprávnění budov dál než 500 m od nejbližšího úseku zóny (asi 2 %) a souhrnné záznamy bez konkrétního místa, zejména ekologická oprávnění vedená na jedné adrese. Součty jsou proto nižší než ve zdrojových datech TSK.
-      </p>
     </section>
   );
 }
@@ -400,10 +396,10 @@ function ChartView({ payload, metric, onMetric }) {
           <div>
             <h2 id="time-heading">Vývoj v čase</h2>
             <p>{showTrend
-              ? "Čárkovaně je průměr z posledních 12 dostupných měření. Přerušení ukazují měsíce bez dat."
+              ? "Čárkovaná čára ukazuje průměr z posledních 12 dostupných měření."
               : trendAvailable
-                ? "Čára spojuje jednotlivé měsíční hodnoty a přerušuje se tam, kde data chybí."
-                : "Pro zobrazení průměru rozšiřte období alespoň na 13 dostupných měření."}</p>
+                ? "Mezery v čáře označují měsíce bez dat."
+                : "Pro zobrazení průměru vyberte období s alespoň 13 měřeními."}</p>
           </div>
           <div className="chart-controls">
             <ChartToggle
@@ -446,8 +442,7 @@ function TableView({ payload }) {
     <section className="data-table-view">
       <header className="table-heading">
         <div>
-          <h2>Vývoj v tabulce</h2>
-          <p>Nejnovější dostupný měsíc je uvedený jako první.</p>
+          <h2>Měsíční údaje</h2>
         </div>
         <button type="button" className="secondary-action" onClick={() => downloadSeriesCsv(payload.series)}>
           <IconDownload size={16} stroke={1.7} aria-hidden="true" />
@@ -485,16 +480,16 @@ function InsightPanel({ payload, filters }) {
   const summary = payload.summary;
   const districtText = filters.districts.length
     ? filters.districts.map(districtName).join(", ")
-    : "Praha · všechny městské části";
+    : "Celá Praha";
 
   return (
     <aside className="insight-panel">
       <section>
         <h2>Aktuální výběr</h2>
         <p>{districtText}</p>
-        <p>{filters.castDne.map((value) => TIME_LABELS[value] ?? value).join(", ") || "všechny části dne"}</p>
+        <p>Zaparkovaná auta: {filters.castDne.map((value) => TIME_LABELS[value] ?? value).join(", ") || "všechna měření"}</p>
         <p>Typy zón: {filters.zoneTypes.map((value) => ZONE_LABELS[value] ?? value).join(", ") || "všechny"}</p>
-        {filters.sameZones ? <p>Jen úseky, které existují po celé vybrané období</p> : null}
+        {filters.sameZones ? <p>Jen úseky s parkovacími místy v každém dostupném měsíci</p> : null}
         <p className="selection-date">
           {isoToCzech(filters.start)} – {isoToCzech(filters.end)}
         </p>
@@ -515,28 +510,24 @@ function InsightPanel({ payload, filters }) {
               <small>{pct(summary.ratio_change)}<br />změna v období</small>
             </div>
           </section>
-          <section className="insight-note">
-            <h2>Poznámka k vývoji</h2>
-            <p>
-              Ve vybraném období se počet oprávnění změnil o {pct(summary.permits_change)},
-              zatímco kapacita parkovacích míst o {pct(summary.spaces_change)}. Na jedno
-              dostupné místo nyní připadá v průměru {formatRatio(summary.permits_per_space)} oprávnění.
-            </p>
-            {filters.sameZones ? (
-              <p>
-                Úseky, které v některém měsíci vybraného období chybí, nejsou započtené.
-                Změny proto nevznikají tím, že se zóny rozšiřovaly.
-              </p>
-            ) : null}
-            <p>
-              Do počtů se nezapočítávají oprávnění budov dál než 500 m od nejbližšího úseku zóny (asi 2 %) a souhrnné záznamy bez konkrétního místa, zejména ekologická oprávnění vedená na jedné adrese. Součty jsou proto nižší než ve zdrojových datech TSK.
-            </p>
-          </section>
         </>
-      ) : summary ? (
-        <section className="insight-metric ratio">
+      ) : null}
+      {summary ? (
+        <section className="insight-metric spaces">
           <span>Parkovací místa</span>
-          <div><strong>{formatNumber(summary.spaces)}</strong></div>
+          <div>
+            <strong>{formatNumber(summary.spaces)}</strong>
+            <small>{pct(summary.spaces_change)}<br />změna v období</small>
+          </div>
+        </section>
+      ) : null}
+      {summary?.permits != null ? (
+        <section className="insight-note">
+          <h2>Co v součtech chybí</h2>
+          <p>
+            Vynecháváme souhrnné záznamy bez konkrétní polohy a oprávnění pro budovy dál než 500 m
+            od nejbližšího úseku (asi 2 % oprávnění v Praze).
+          </p>
         </section>
       ) : null}
       {summary ? (
@@ -626,9 +617,9 @@ export function App() {
   const shareSelection = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setShareStatus("Odkaz je zkopírovaný");
+      setShareStatus("Odkaz zkopírován");
     } catch {
-      setShareStatus("Odkaz se nepodařilo zkopírovat");
+      setShareStatus("Zkopírujte adresu z prohlížeče.");
     }
   };
   useEffect(() => {
@@ -656,8 +647,7 @@ export function App() {
       <main id="explorer">
         <section className="explorer-head">
           <div className="explorer-title">
-            <h1>Vývoj parkování v Praze</h1>
-            <p className="subtitle">Porovnejte počty oprávnění a míst v pražských zónách.</p>
+            <h1>Vývoj a srovnání</h1>
           </div>
           <div className="view-tabs" role="tablist" aria-label="Zobrazení dat" onKeyDown={handleTabKeyDown}>
             <button id="view-tab-charts" aria-controls="view-panel" tabIndex={view === "charts" ? 0 : -1} type="button" className={view === "charts" ? "active" : ""} onClick={() => setView("charts")} role="tab" aria-selected={view === "charts"}>Grafy</button>
@@ -688,7 +678,7 @@ export function App() {
                 onStart={setStart}
                 onEnd={setEnd}
               />
-              <MultiSelect label="Část dne (parkování)" values={payload.options.cast_dne} selected={filters.castDne} onChange={(values) => setFilter("castDne", values)} display={(value) => TIME_LABELS[value] ?? value} />
+              <MultiSelect label="Doba měření" values={payload.options.cast_dne} selected={filters.castDne} onChange={(values) => setFilter("castDne", values)} display={(value) => TIME_LABELS[value] ?? value} />
               <DistrictSelect values={payload.options.districts} selected={filters.districts} onChange={(values) => setFilter("districts", values)} />
               <MultiSelect label="Typ zóny" values={payload.options.zone_types} selected={filters.zoneTypes} onChange={(values) => setFilter("zoneTypes", values)} display={(value) => ZONE_LABELS[value] ?? value} />
               <SameZonesToggle checked={filters.sameZones} onChange={(value) => setFilter("sameZones", value)} />

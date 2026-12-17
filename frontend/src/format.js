@@ -1,7 +1,8 @@
 export const TIME_LABELS = {
-  "Po-Pá": "Pracovní dny",
-  "Po-Pá (MPD)": "Pracovní dny · měření",
-  "So-Ne": "Víkend",
+  "Po-Pá": "Po–Pá při regulaci",
+  "Po-Pá (MPD)": "Po–Pá bez regulace",
+  "So-Ne": "So–Ne při regulaci",
+  "So-Ne (MPD)": "So–Ne bez regulace",
   den: "Den",
   noc: "Noc",
 };

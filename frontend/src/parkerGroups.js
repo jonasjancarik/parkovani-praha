@@ -1,9 +1,9 @@
 // Social permits belong to residents with a discount, so by default they are
 // shown as part of the residents. "Podnikatelé" are called "abonenti" by TSK.
-export const SOCIAL_NOTE = "Sociální oprávnění mají rezidenti se zvýhodněním. Podnikatelé jsou v datech TSK vedeni jako abonenti.";
+export const SOCIAL_NOTE = "Sociální oprávnění je určeno rezidentům se slevou. Podnikatele TSK označuje jako abonenty.";
 
 export const SOCIAL_OPTIONS = [
-  { value: true, label: "Sociální k rezidentům" },
+  { value: true, label: "Sociální u rezidentů" },
   { value: false, label: "Sociální zvlášť" },
 ];
 

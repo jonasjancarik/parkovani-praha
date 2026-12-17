@@ -82,12 +82,8 @@ function SelectionPanel({ report, label, latestDate }) {
     return (
       <aside className="insight-panel">
         <section>
-          <h2>Vyberte místo</h2>
-          <p>Zadejte adresu, nebo klikněte do mapy.</p>
-          <p>
-            Ukážeme vám, kolik parkovacích míst a oprávnění připadá na zóny placeného stání
-            v docházkové vzdálenosti, jak jsou obsazené a jak se jejich kapacita mění.
-          </p>
+          <h2>Jak vybrat místo</h2>
+          <p>Zadejte adresu nebo klikněte do mapy. Velikost okruhu můžete kdykoli změnit.</p>
         </section>
         <footer>
           <IconInfoCircle size={16} stroke={1.5} aria-hidden="true" />
@@ -112,10 +108,10 @@ function SelectionPanel({ report, label, latestDate }) {
         </p>
         <p>
           {summary.zones > 0
-            ? `V okruhu ${formatDistance(selection.radius_m)}: ${zoneCountText(summary.zones)} ve stejné městské části.`
+            ? `Okruh ${formatDistance(selection.radius_m)} zahrnuje ${zoneCountText(summary.zones)} ve stejné městské části.`
             : `V okruhu ${formatDistance(selection.radius_m)} není žádný úsek ze stejné městské části.`}
           {scope.other_district_zones > 0
-            ? ` Dalších ${formatNumber(scope.other_district_zones)} patří do jiné městské části, proto je nepočítáme.`
+            ? ` Z jiných městských částí nezapočítáváme ${zoneCountText(scope.other_district_zones)}.`
             : ""}
         </p>
       </section>
@@ -141,7 +137,7 @@ function SelectionPanel({ report, label, latestDate }) {
             <span>Obsazenost</span>
             <div>
               <strong>{formatPercent(summary.occupancy)}</strong>
-              <small>{zoneCountText(summary.high_occupancy_zones)}<br />nad {formatPercent(thresholds.occupancy)}</small>
+              <small>{zoneCountText(summary.high_occupancy_zones)}<br />alespoň {formatPercent(thresholds.occupancy)}</small>
             </div>
           </section>
           <section className="insight-metric neutral">
@@ -202,8 +198,11 @@ function ZoneTable({ report, label }) {
         <div>
           <h2 id="zones-heading">Úseky v okruhu</h2>
           <p>
-            Poslední dostupné hodnoty pro každý úsek. Tučně jsou úseky s obsazeností
-            nad {formatPercent(thresholds.occupancy)} nebo respektovaností pod {formatPercent(thresholds.respect)}.
+            U každého úseku uvádíme poslední měření. Tučně zvýrazňujeme obsazenost
+            alespoň {formatPercent(thresholds.occupancy)} a respektovanost pod {formatPercent(thresholds.respect)}.
+            {zones.some((zone) => zone.occupancy > 1)
+              ? " Obsazenost nad 100 % znamená, že měření zachytilo víc aut, než je evidovaných míst."
+              : ""}
             {range ? ` Křivky ukazují počet míst od ${formatMonthGenitive(monthFromIndex(range.first))} do ${formatMonthGenitive(monthFromIndex(range.first + range.months - 1))}.` : ""}
           </p>
         </div>
@@ -248,7 +247,7 @@ function ZoneTable({ report, label }) {
               <tr key={zone.code}>
                 <th scope="row" className="is-text">
                   {zone.code}
-                  {zone.is_reference ? <span className="zone-tag">{reference.inside ? "vaše adresa" : "nejbližší"}</span> : null}
+                  {zone.is_reference ? <span className="zone-tag">{reference.inside ? "vybrané místo" : "nejbližší"}</span> : null}
                 </th>
                 <td>{formatDistance(zone.distance_m)}</td>
                 <td className="is-text">{zone.locality ?? "—"}</td>
@@ -278,8 +277,8 @@ function RadiusComparison({ report, onRadius }) {
   return (
     <section className="address-section" aria-labelledby="comparison-heading">
       <div className="section-heading">
-        <h2 id="comparison-heading">Jak se výsledek mění s velikostí okruhu</h2>
-        <p>Stejné místo, různá vzdálenost. Kliknutím na okruh ho zobrazíte v mapě.</p>
+        <h2 id="comparison-heading">Porovnání okruhů</h2>
+        <p>Kliknutím na vzdálenost změníte okruh na mapě.</p>
       </div>
       <div className="zone-table-wrap">
         <table className="zone-table comparison-table">
@@ -291,7 +290,7 @@ function RadiusComparison({ report, onRadius }) {
               <th scope="col">Oprávnění na místo</th>
               <th scope="col">Obsazenost</th>
               <th scope="col">Respektovanost</th>
-              <th scope="col">Úseky s obsazeností nad {formatPercent(thresholds.occupancy)}</th>
+              <th scope="col">Úseky s obsazeností alespoň {formatPercent(thresholds.occupancy)}</th>
               <th scope="col">Úseky s respektovaností pod {formatPercent(thresholds.respect)}</th>
             </tr>
           </thead>
@@ -329,11 +328,10 @@ function ReportSections({ report, label, onRadius, socialAsResidents, onSocialAs
   if (summary.zones === 0) {
     return (
       <section className="no-results-state" role="status">
-        <span className="eyebrow">Bez zón v okolí</span>
-        <h2>V okruhu {formatDistance(selection.radius_m)} nejsou žádné zóny placeného stání</h2>
+        <h2>V okruhu {formatDistance(selection.radius_m)} nejsou žádné úseky s daty pro tuto městskou část</h2>
         <p>
           Nejbližší úsek {reference.code} je {formatDistance(reference.distance_m)} daleko.
-          Zkuste větší okruh, nebo vyberte jiné místo.
+          Zkuste větší okruh nebo vyberte jiné místo.
         </p>
       </section>
     );
@@ -345,9 +343,7 @@ function ReportSections({ report, label, onRadius, socialAsResidents, onSocialAs
         <div className="section-heading">
           <h2 id="capacity-heading">Vývoj počtu míst v okruhu</h2>
           <p>
-            Součet za měsíce, kdy máme data pro všechny úseky v okruhu
-            ({formatMonth(summary.series_start)} – {formatMonth(summary.series_end)}).
-            Úsek, který vznikl později, by jinak vypadal jako nová místa.
+            {formatMonth(summary.series_start)} – {formatMonth(summary.series_end)} · Po celé období sledujeme stejné úseky.
           </p>
         </div>
         <CapacityChart series={series} reduceMotion={reduceMotion} />
@@ -355,11 +351,9 @@ function ReportSections({ report, label, onRadius, socialAsResidents, onSocialAs
       {report.radius_series?.length > 0 ? (
         <section className="address-section" aria-labelledby="circle-heading">
           <div className="section-heading">
-            <h2 id="circle-heading">Všechny úseky v okruhu dohromady</h2>
+            <h2 id="circle-heading">Parkování v okruhu {formatDistance(selection.radius_m)}</h2>
             <p>
-              {zoneCountText(summary.zones)} v okruhu {formatDistance(selection.radius_m)} sečtené
-              dohromady. Počítáme jen měsíce, kdy máme data ze všech, aby změny nevznikaly
-              tím, že nějaký úsek přibyl nebo chybí.
+              Zobrazujeme jen měsíce s údaji za celý okruh.
             </p>
             <SocialToggle value={socialAsResidents} onChange={onSocialAsResidents} />
           </div>
@@ -377,9 +371,8 @@ function ReportSections({ report, label, onRadius, socialAsResidents, onSocialAs
         <section className="address-section" aria-labelledby="reference-heading">
           <div className="section-heading">
             <h2 id="reference-heading">
-              {reference.inside ? `Úsek ${reference.code}, ve kterém místo leží` : `Nejbližší úsek ${reference.code}`}
+              {reference.inside ? `Vybraný úsek ${reference.code}` : `Nejbližší úsek ${reference.code}`}
             </h2>
-            <p>Vývoj jednoho úseku od prvního měření.</p>
             <SocialToggle value={socialAsResidents} onChange={onSocialAsResidents} />
           </div>
           <ReferenceCharts series={reference.series} reduceMotion={reduceMotion} socialAsResidents={socialAsResidents} />
@@ -449,7 +442,7 @@ export function AddressPage() {
     try {
       const response = await fetch(`/api/address/search?${new URLSearchParams({ q: text })}`);
       if (response.status === 404) {
-        setSearch({ loading: false, error: "Tuhle adresu jsme v Praze nenašli. Zkuste přidat číslo domu nebo čtvrť, případně vyberte místo kliknutím do mapy." });
+        setSearch({ loading: false, error: "Adresu jsme v Praze nenašli. Doplňte číslo domu nebo čtvrť." });
         return;
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -458,7 +451,7 @@ export function AddressPage() {
       setQuery(found.label);
       setSearch({ loading: false, error: "" });
     } catch {
-      setSearch({ loading: false, error: "Hledání adres teď nefunguje. Místo můžete vybrat kliknutím do mapy." });
+      setSearch({ loading: false, error: "Vyhledávání adres teď nefunguje. Vyberte místo na mapě." });
     }
   };
   const pickOnMap = (lon, lat) => {
@@ -474,9 +467,9 @@ export function AddressPage() {
   const shareLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setShareStatus("Odkaz je zkopírovaný");
+      setShareStatus("Odkaz zkopírován");
     } catch {
-      setShareStatus("Odkaz se nepodařilo zkopírovat");
+      setShareStatus("Zkopírujte adresu z prohlížeče.");
     }
   };
 
@@ -490,10 +483,9 @@ export function AddressPage() {
         <section className="explorer-head">
           <div className="explorer-title">
             <h1>Parkování v okolí adresy</h1>
-            <p className="subtitle">Místa, oprávnění a obsazenost zón v docházkové vzdálenosti</p>
             <p className="explainer">
-              Vyberte adresu nebo bod na mapě a vzdálenost, kterou jste ochotni dojít.
-              Sečteme zóny placeného stání ve stejné městské části, které do okruhu zasahují.
+              Vzdálenost měříme vzdušnou čarou. Započítáváme celé úseky, i když do okruhu
+              zasahují jen zčásti. Městskou část určuje nejbližší úsek.
             </p>
           </div>
         </section>
@@ -511,7 +503,7 @@ export function AddressPage() {
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder={settings.search_available ? "Například Štefánikova 12" : "Hledání adres není dostupné, klikněte do mapy"}
+                    placeholder={settings.search_available ? "Například Štefánikova 12" : "Vyberte místo na mapě"}
                     disabled={!settings.search_available}
                     maxLength={120}
                     autoComplete="street-address"
@@ -529,7 +521,7 @@ export function AddressPage() {
                 </select>
               </label>
               <label className="filter-control district-select">
-                <span className="filter-label">Část dne (obsazenost)</span>
+                <span className="filter-label">Doba měření</span>
                 <select value={castDne} onChange={(event) => setCastChoice(event.target.value)}>
                   {settings.cast_dne.map((value) => <option key={value} value={value}>{TIME_LABELS[value] ?? value}</option>)}
                 </select>
@@ -538,7 +530,7 @@ export function AddressPage() {
                 <div className="toolbar-buttons">
                   <button type="button" className="icon-action" onClick={shareLink} disabled={!point}>
                     <IconShare size={16} stroke={1.7} aria-hidden="true" />
-                    Sdílet odkaz
+                    Kopírovat odkaz
                   </button>
                   <button type="button" className="icon-action" onClick={clearSelection} disabled={!point}>
                     <IconX size={16} stroke={1.7} aria-hidden="true" />
@@ -546,7 +538,7 @@ export function AddressPage() {
                   </button>
                 </div>
                 <span className={`toolbar-status${loading ? " is-loading" : ""}`} role="status" aria-live="polite">
-                  {search.loading ? "Hledám adresu…" : reportRequest.loading ? "Počítám okolí…" : shareStatus}
+                  {search.loading ? "Hledám adresu…" : reportRequest.loading ? "Načítám údaje o okolí…" : shareStatus}
                 </span>
               </div>
               {search.error ? <p className="address-error" role="alert">{search.error}</p> : null}
@@ -566,9 +558,11 @@ export function AddressPage() {
                       onPick={pickOnMap}
                     />
                   </div>
-                  <p className="data-note">
-                    Kliknutím do mapy vyberete jiné místo. Tmavě ohraničený je úsek, ve kterém místo leží nebo který je mu nejblíž.
-                  </p>
+                  {reportMatchesPoint && report.reference.in_radius ? (
+                    <p className="data-note">
+                      Tmavý obrys označuje {report.reference.inside ? "vybraný" : "nejbližší"} úsek {report.reference.code}.
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <SelectionPanel report={report} label={label} latestDate={settings.latest_date} />
