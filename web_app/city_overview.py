@@ -13,7 +13,7 @@ try:
         parker_counts,
         zones_present_throughout,
     )
-except ImportError:  # Streamlit runs modules from web_app as top-level imports.
+except ImportError:  # The API imports these modules directly from web_app.
     from explorer_analytics import PARKER_TYPES, _district_pressure
     from explorer_data import (
         ExplorerFilters,
@@ -105,30 +105,38 @@ def _districts(base: pd.DataFrame) -> list[dict]:
 
 
 def _parkers(scoped: pd.DataFrame) -> list[dict]:
-    """Who is parked in the zones by day and by night in the latest measured month."""
-    columns = [c for c in (*PARKER_TYPES.values(), "carsharing", "ekologicka") if c in scoped]
-    if scoped.empty or not columns:
+    """Compare only unambiguous day/night pairs in the latest available month."""
+    if scoped.empty or "obsazenost" not in scoped:
         return []
-    measured = scoped.loc[scoped["cast_dne"].isin(PARKER_PERIODS),
-                          ["cast_dne", "date", "kod_useku", *columns]].dropna(how="all", subset=columns)
+    capacity = "parkovacich_mist_v_zps"
+    latest = scoped["date"].max()
+    month = scoped[scoped["date"].eq(latest) & scoped["cast_dne"].isin(PARKER_PERIODS)]
+    unique = ~month.duplicated(["kod_useku", "cast_dne"], keep=False)
+    valid = month.loc[
+        unique & month["kod_useku"].notna() & month[capacity].gt(0)
+        & month["obsazenost"].between(0, float("inf"), inclusive="left")
+    ]
+    # A section qualifies only when both periods have the same positive capacity.
+    paired = valid[valid.duplicated(["kod_useku", capacity], keep=False)]
+    if paired.empty:
+        return []
+
     periods = []
     for period in PARKER_PERIODS:
-        rows = measured[measured["cast_dne"] == period]
-        if rows.empty:
-            continue
-        month = rows[rows["date"] == rows["date"].max()]
-        by_zone = parker_counts(month.groupby("kod_useku")[columns].mean())
+        by_zone = parker_counts(paired[paired["cast_dne"] == period])
+        spaces = by_zone[capacity].sum()
+        occupied = (by_zone["obsazenost"] * by_zone[capacity]).sum()
         totals = pd.Series({name: by_zone[key].sum() for name, key in PARKER_TYPES.items() if key in by_zone})
         if "Sociální" in totals:
             totals["Rezidenti"] = totals.get("Rezidenti", 0) + totals.pop("Sociální")
         total = float(totals.sum())
-        if total <= 0:
-            continue
         periods.append(
             {
                 "period": period,
                 "zones": len(by_zone),
-                "date": month["date"].max().date().isoformat(),
+                "spaces": int(spaces),
+                "occupancy": float(occupied / spaces),
+                "date": latest.date().isoformat(),
                 "groups": [
                     {
                         "series": label,
@@ -137,7 +145,7 @@ def _parkers(scoped: pd.DataFrame) -> list[dict]:
                         "parts": PARKER_PARTS.get(label, [label]),
                     }
                     for label, value in totals.sort_values(ascending=False).items()
-                ],
+                ] if total > 0 else [],
             }
         )
     return periods

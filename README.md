@@ -101,8 +101,15 @@ a year earlier. Its trend follows only sections with spaces in every available
 month since permit reporting began. The explorer link opens that same selection.
 The district ranking includes districts with at least 1,000 paid spaces.
 
-`/api/overview` reports the latest measured month and section count (`zones`)
-separately for day and night. Coverage can differ. The overview, explorer and
+`/api/overview` returns two `parkers` entries (day, night) for the latest month
+or an empty list if no sections qualify. Each section must have one observation
+per period, valid nonnegative occupancy and identical positive capacity. Each
+entry gives the same section count (`zones`) and capacity (`spaces`).
+`occupancy` is the sum of section occupancy times spaces divided by total spaces.
+Values above 100% are retained as reported. The parked-car breakdown uses the
+same sections. This subset can differ from the citywide and long-term totals.
+
+The overview, explorer and
 address report group carsharing and ecological parking with `Ostatní`.
 Transferable permits already count as visitors. Empty spaces are excluded from
 parked-car shares. Permits per space measure neither occupancy nor unmet demand.

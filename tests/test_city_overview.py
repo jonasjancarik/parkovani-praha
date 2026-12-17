@@ -29,6 +29,7 @@ def overview_sample(months=("2025-03-31", "2026-02-28", "2026-03-31")) -> pd.Dat
                         "cast_dne": cast_dne,
                         "POP_CELKEM": permits,
                         "parkovacich_mist_v_zps": spaces,
+                        "obsazenost": residents / 100,
                         "rezidentska": residents,
                         "socialni": 10,
                         "navstevnici": visitors,
@@ -124,3 +125,27 @@ def test_no_capacity_has_no_ratio_or_ranking() -> None:
     assert payload["city"] is None
     assert payload["trend"] is None
     assert payload["districts"] == []
+
+
+def test_occupancy_pairs_sections_and_weights_by_the_same_number_of_spaces() -> None:
+    frame = overview_sample()
+    latest = frame["date"].eq(frame["date"].max())
+    frame.loc[latest & frame.kod_useku.eq("B"), "obsazenost"] = 0
+    frame.loc[latest & frame.kod_useku.eq("C") & frame.cast_dne.eq("noc"), "obsazenost"] = None
+    periods = build_city_overview(frame)["parkers"]
+    assert [row["period"] for row in periods] == ["den", "noc"]
+    assert [row["occupancy"] for row in periods] == pytest.approx([0.5 / 3, 0.8 / 3])
+    for row in periods:
+        assert (row["zones"], row["spaces"]) == (2, 3000)
+        assert sum(group["value"] for group in row["groups"]) == 200
+
+
+def test_comparison_rejects_mismatched_capacity_missing_periods_and_duplicate_rows() -> None:
+    frame = overview_sample()
+    latest = frame["date"].eq(frame["date"].max())
+    night = frame.cast_dne.eq("noc")
+    frame.loc[latest & night & frame.kod_useku.eq("A"), "parkovacich_mist_v_zps"] = 999
+    frame.loc[latest & frame.kod_useku.eq("B"), "parkovacich_mist_v_zps"] = 0
+    repeated = frame[latest & night & frame.kod_useku.eq("C")]
+    assert build_city_overview(pd.concat([frame, repeated], ignore_index=True))["parkers"] == []
+    assert build_city_overview(frame[~(latest & night)])["parkers"] == []

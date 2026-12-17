@@ -289,7 +289,40 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
   };
 }
 
+const occupancyPercent = new Intl.NumberFormat("cs-CZ", {
+  style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1,
+});
+
 function ParkerSection({ parkers }) {
+  const [day, night] = parkers;
+  const hasGroups = parkers.every((row) => row.groups.length > 0);
+  return (
+    <section className="overview-section" aria-labelledby="parkers-heading">
+      <div className="overview-text">
+        <h2 id="parkers-heading">Obsazenost ve dne a v noci</h2>
+        <p>
+          Ve dne je obsazeno <strong>{occupancyPercent.format(day.occupancy)}</strong> míst,
+          v noci <strong>{occupancyPercent.format(night.occupancy)}</strong>.
+        </p>
+        <p>
+          Za {formatMonth(day.date)} srovnáváme stejných {formatNumber(day.zones)} úseků
+          s {formatNumber(day.spaces)} místy. Započítáváme jen úseky s denním i nočním
+          měřením a stejným počtem míst.
+        </p>
+        {hasGroups ? (
+          <p>
+            Graf ukazuje podíly mezi zaparkovanými auty. Rezidenti zahrnují i držitele
+            sociálních oprávnění, podnikatelé odpovídají abonentům. Mezi ostatní patří
+            i carsharing a ekologická oprávnění.
+          </p>
+        ) : null}
+      </div>
+      {hasGroups ? <ParkerMix parkers={parkers} /> : null}
+    </section>
+  );
+}
+
+function ParkerMix({ parkers }) {
   const periods = useMemo(() => mergeSmallGroups(parkers), [parkers]);
   const [selected, setSelected] = useState(periods[0].period);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -308,21 +341,6 @@ function ParkerSection({ parkers }) {
     [period, other, names, reduceMotion, compact],
   );
   return (
-    <section className="overview-section" aria-labelledby="parkers-heading">
-      <div className="overview-text">
-        <h2 id="parkers-heading">Kdo v zónách parkuje</h2>
-        {periods.map((row) => (
-          <p key={row.period}>
-            {row.period === "den" ? "Denní" : "Noční"} měření za {formatMonth(row.date)}
-            {" "}zahrnuje {formatNumber(row.zones)} úseků.
-          </p>
-        ))}
-        <p>
-          Ve dne a v noci se neměří vždy na stejných místech.
-          Mezi rezidenty patří i držitelé sociálních oprávnění. Podnikatele TSK označuje
-          jako abonenty. Ostatní zahrnují i carsharing a ekologická oprávnění.
-        </p>
-      </div>
       <div className="parker-mix">
         {periods.length > 1 ? (
           <div className="chart-toggle parker-toggle" role="group" aria-label="Část dne">
@@ -376,7 +394,6 @@ function ParkerSection({ parkers }) {
         </table>
         </div>
       </div>
-    </section>
   );
 }
 
@@ -513,7 +530,7 @@ export function OverviewPage() {
             <Figures city={overview.city} />
             {overview.trend ? <TrendSection overview={overview} /> : null}
             {overview.districts.length > 0 ? <DistrictSection overview={overview} /> : null}
-            {overview.parkers.length > 0 ? <ParkerSection parkers={overview.parkers} /> : null}
+            {overview.parkers.length === 2 ? <ParkerSection parkers={overview.parkers} /> : null}
             <AddressSection />
             <DataSection latestDate={overview.latest_date} downloadedOn={overview.downloaded_on} />
           </>
