@@ -512,11 +512,6 @@ export function OverviewPage() {
         <section className="explorer-head overview-head">
           <div className="explorer-title">
             <h1>Parkování v pražských zónách</h1>
-            {ready ? (
-              <p className="subtitle">
-                {formatMonth(overview.latest_date)} · Počet oprávnění na místo neříká, kolik aut právě parkuje.
-              </p>
-            ) : null}
           </div>
         </section>
 
