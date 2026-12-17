@@ -1,56 +1,15 @@
 import json
 import os
-import pandas as pd
-from shapely.geometry import Polygon, Point
-import geopandas as gpd
-from .utils import session_setup
-import requests
-import shutil
 import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+import geopandas as gpd
+import pandas as pd
+import requests
+from shapely.geometry import Point, Polygon
 
-def download_area_data():
-    # list files in data/downloaded/parked_cars
-    files = os.listdir("data/downloaded/parked_cars")
-
-    # each file is prefixed with a district code, e.g. P01-OB_201809D_NJ.json
-    # we need to extract the district codes and then for each district get the latest two files ending with _NA.json and _NJ.json
-    # NA = smaller areas (úseky), NJ = larger areas (zsj)
-
-    # extract district codes
-    districts = list(set([file.split("-")[0] for file in files]))
-
-    # prepare a http session
-    s = session_setup(requests.Session())
-
-    # for each district, get the latest file _NJ.json file (area-level data, which is not used for other analyses - we need it to get the area shapes)
-    # todo: simplify, this is adapted from older code that worked only with the lastest _NA.json files
-
-    for district in districts:
-        files_district = [
-            file
-            for file in files
-            if file.startswith(district) and (file.endswith("D_NA.json"))
-        ]
-        zone_data_file = sorted(files_district, reverse=True)[0]
-
-        # download the NJ file
-        nj_file_name = zone_data_file.replace("D_NA", "D_NJ")
-        url = f"https://zps.tsk-praha.cz/puzzle/genmaps/{district}/{nj_file_name.split("-")[1]}"
-
-        r = s.get(url)
-
-        if r.status_code != 200:
-            raise Exception(f"Error while downloading {url}")
-
-        os.makedirs("data/downloaded/temp-area-data", exist_ok=True)
-
-        with open(
-            f"data/downloaded/temp-area-data/{nj_file_name}",
-            "w",
-            encoding="utf-8",
-        ) as f:
-            f.write(r.text)
+from .permit_zone_mapping import PRAGUE_METRIC_CRS, load_month_zones
 
 
 def get_zones_polygons(district=None):
@@ -135,184 +94,75 @@ def json_to_polygons(json_data):
     return polygons
 
 
-def map_zones_to_areas():
-    # start timer
-    start_time = time.time()
+def dominant_area(geometry, areas):
+    """Return a unique largest positive overlap, never a nearest-area guess."""
+    if geometry.is_empty or geometry.area <= 0:
+        return None
+    candidates = areas.iloc[areas.sindex.query(geometry, predicate="intersects")]
+    overlaps = candidates.geometry.intersection(geometry).area
+    winners = candidates[(overlaps > 0) & (overlaps == overlaps.max())]
+    if len(winners) != 1:
+        return None
+    winner = winners.iloc[0]
+    return str(winner.KOD), winner.NAZEV, min(1.0, overlaps.max() / geometry.area)
 
-    files_zone = os.listdir("data/downloaded/parked_cars")
-    districts = list(set([file.split("-")[0] for file in files_zone]))
 
-    download_area_data()
-
-    overlaps_all = []
-    unmatched_all = []
-
-    for i, district in enumerate(districts, start=1):
-        print(f"\nProcessing district {i}/{len(districts)} ({district})")
-
-        # Load JSON data into larger_areas_json (areas) and smaller_areas_json (zones)
-
-        # For smaller areas, we will cycle through all the districts' files in data/downloaded/parked_cars to get all the zones, even if they are not currently in use
-
-        # find file in data/downloaded/temp-area-data that matches the district code
-        area_data_file = list(
-            filter(
-                lambda x: x.startswith(district),
-                os.listdir("data/downloaded/temp-area-data"),
-            )
-        )[0]
-
-        larger_areas_polygons = json_to_polygons(
-            json.load(
-                open(
-                    f"data/downloaded/temp-area-data/{area_data_file}",
-                    "r",
-                    encoding="utf-8",
-                )
-            )
-        )
-
-        smaller_areas_polygons = get_zones_polygons(district)
-
-        # Define overlap threshold
-        overlap_threshold = 0.50
-
-        unmatched_polygons = []
-
-        # Check for sufficient overlap
-        for ii, small_poly in enumerate(smaller_areas_polygons, start=1):
-            print(f"Processing polygon {ii}/{len(smaller_areas_polygons)}", end="\r")
-
-            if small_poly["CODE"].split("-")[0] != district.replace("P0", "P"):
-                continue  # skip if the district code doesn't match
-
-            # hardcoded cases for smaller areas that are not matched for some reason
-
-            if small_poly["CODE"] == "P4-1428":
-                if small_poly["CODE"].split("-")[0] != "P4":
-                    continue  # this P4 area appears in P1 data for some reason
-                overlaps_all.append(
-                    {
-                        "kod_zsj": "127621",
-                        "naz_zsj": "Na Zelené lišce",
-                        "code": small_poly["CODE"],
-                        "overlap": 1,
-                        "mestska_cast": small_poly["CODE"].split("-")[0],
-                    }
-                )
+def extend_area_mapping(mapping, sections, archive, zones_dir):
+    """Keep existing links and use the latest observed shape of each missing section."""
+    areas = gpd.read_file(f"zip://{archive}!554782/ZSJ_P.shp", columns=["KOD", "NAZEV"])
+    areas = areas.to_crs(PRAGUE_METRIC_CRS)
+    areas.geometry = areas.geometry.make_valid()
+    if areas.empty or areas.KOD.isna().any() or areas.KOD.duplicated().any():
+        raise ValueError("Invalid Prague ZSJ layer")
+    names = mapping.set_index("kod_zsj")["naz_zsj"].to_dict()
+    additions = []
+    for date, group in sections.groupby("date"):
+        month = date[:7].replace("-", "")
+        districts = group.set_index("kod_useku")["mestska_cast"].to_dict()
+        zones = load_month_zones(zones_dir, month, set(districts)).to_crs(PRAGUE_METRIC_CRS)
+        for zone in zones.itertuples():
+            match = dominant_area(zone.geometry, areas)
+            if match is None:
+                print(f"No unique ZSJ overlap for {zone.usek_code}")
                 continue
-            elif small_poly["CODE"] == "P4-1774":
-                overlaps_all.append(
-                    {
-                        "kod_zsj": "127906",
-                        "naz_zsj": "Děkanka",
-                        "code": small_poly["CODE"],
-                        "overlap": 1,
-                        "mestska_cast": small_poly["CODE"].split("-")[0],
-                    }
-                )
-                continue
-            elif small_poly["CODE"] == "P9-9018":
-                overlaps_all.append(
-                    {
-                        "kod_zsj": "131369",
-                        "naz_zsj": "Na Vyhlídce",
-                        "code": small_poly["CODE"],
-                        "overlap": 1,
-                        "mestska_cast": small_poly["CODE"].split("-")[0],
-                    }
-                )
-                continue
-            elif small_poly["CODE"] == "P7-0176":
-                overlaps_all.append(
-                    {
-                        "kod_zsj": "305961",
-                        "naz_zsj": "Letná",
-                        "code": small_poly["CODE"],
-                        "overlap": 1,
-                        "mestska_cast": small_poly["CODE"].split("-")[0],
-                    }
-                )
-                continue
+            code, name, share = match
+            additions.append({
+                "kod_zsj": code, "naz_zsj": names.get(code, name),
+                "code": zone.usek_code, "overlap": share,
+                "mestska_cast": districts[zone.usek_code],
+            })
+    return pd.concat([mapping, pd.DataFrame(additions)], ignore_index=True).sort_values("code")
 
-            matched = False
-            overlaps = []
-            for large_poly in larger_areas_polygons:
-                intersection = small_poly["coordinates"].intersection(
-                    large_poly["coordinates"]
-                )
-                overlap_percentage = intersection.area / small_poly["coordinates"].area
-                if overlap_percentage >= overlap_threshold:
-                    # print(
-                    #     f"Smaller area {small_poly['CODE']} is {overlap_percentage:.2%} inside larger area {large_poly['NAZ_ZSJ']}"
-                    # )
-                    overlaps_all.append(
-                        {
-                            "kod_zsj": large_poly["KOD_ZSJ"],
-                            "naz_zsj": large_poly["NAZ_ZSJ"],
-                            "code": small_poly["CODE"],
-                            "overlap": overlap_percentage,
-                            "mestska_cast": small_poly["CODE"].split("-")[0],
-                        }
-                    )
-                    matched = True
-                    break
-                elif overlap_percentage > 0:
-                    overlaps.append(
-                        {
-                            "overlap": overlap_percentage,
-                            "large": large_poly,
-                            "small": small_poly,
-                        }
-                    )
-            if not matched:
-                if not overlaps:
-                    unmatched_polygons.append(small_poly)
-                else:
-                    # sort overlaps by overlap percentage
-                    overlaps = sorted(
-                        overlaps, key=lambda k: k["overlap"], reverse=True
-                    )
-                    # print(
-                    #     f"--> Smaller area {small_poly['CODE']} is {overlaps[0]['overlap']:.2%} inside larger area {overlaps[0]['large']}"
-                    # )
-                    overlaps_all.append(
-                        {
-                            "kod_zsj": overlaps[0]["large"]["KOD_ZSJ"],
-                            "naz_zsj": overlaps[0]["large"]["NAZ_ZSJ"],
-                            "code": small_poly["CODE"],
-                            "overlap": overlaps[0]["overlap"],
-                            "mestska_cast": small_poly["CODE"].split("-")[0],
-                        }
-                    )
 
-        unmatched_all += unmatched_polygons
-
-    # convert overlaps_all to dataframe
-    overlaps_all_df = pd.DataFrame(overlaps_all)
-
-    # replace P with P0 in the mestka_cast column
-    overlaps_all_df["mestska_cast"] = overlaps_all_df["mestska_cast"].str.replace(
-        r"P(\d\b)", r"P0\g<1>", regex=True
+def map_zones_to_areas(archive=None):
+    """Extend the checked-in mapping from the processed section inventory."""
+    path = Path("data/useky_zsj_mapping.csv")
+    mapping = pd.read_csv(path, dtype=str).drop_duplicates()
+    if mapping.code.duplicated().any():
+        raise ValueError("Conflicting ZSJ assignments for the same section")
+    sections = pd.read_csv(
+        "data/processed/data_parking.csv", dtype=str,
+        usecols=["kod_useku", "date", "mestska_cast"],
     )
-
-    # sort by code
-    overlaps_all_df = overlaps_all_df.sort_values(by="code")
-
-    # save overlaps_all to csv
-    overlaps_all_df.to_csv("data/useky_zsj_mapping.csv", index=False)
-
-    if unmatched_all:
-        print(f"{len(unmatched_all)} smaller areas unmatched")
-        print("Unmatched areas:")
-        for poly in unmatched_all:
-            print(poly["CODE"])
-
-    # remove temporary files
-    shutil.rmtree("data/downloaded/temp-area-data")
-
-    # end tiemer
-    print(f"Done in {time.time() - start_time:.2f} seconds.")
+    missing = sections.loc[~sections.kod_useku.isin(mapping.code)]
+    if missing.empty:
+        print("All sections already have a ZSJ.")
+        return
+    latest = missing.sort_values("date").drop_duplicates("kod_useku", keep="last")
+    with TemporaryDirectory() as tmp:
+        if archive is None:
+            response = requests.get(
+                "https://services.cuzk.gov.cz/shp/obec/epsg-5514/554782.zip", timeout=120
+            )
+            response.raise_for_status()
+            archive = Path(tmp) / "554782.zip"
+            archive.write_bytes(response.content)
+        result = extend_area_mapping(
+            mapping, latest, Path(archive).resolve(), Path("data/downloaded/parked_cars")
+        )
+    print(f"Added {len(result) - len(mapping)} of {len(latest)} missing sections")
+    if len(result) > len(mapping):
+        result.to_csv(path, index=False)
 
 
 def map_buildings_to_zones():

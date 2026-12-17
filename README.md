@@ -405,12 +405,30 @@ Navíc je možné zpracovat následující podkladové soubory, které nespadaj�
 - `useky_na_zsj` - mapování úseků na základní sídelní jednotky
 - `domy_na_useky` - mapování domů na úseky
 
-Výsledné soubory těchto dvou skriptů jsou ale nahrané v projektu, takže pokud nedojde například k rozšíření zón, nemělo by být potřeba je spouštět.
-Pro spuštění těchto skriptů (a ostatních Python skriptů v projektu) s `uv` použijte:
+### Doplnění úseků bez ZSJ
+
+Pokud audit po aktualizaci hlásí `zone_area_mapping.unmapped_zone_count` větší
+než nula, doplňte mapování a znovu sestavte oba exporty. Příkazy vyžadují
+stažené měsíční geometrie a ověřený soubor `data_permits_by_zone.csv`.
+
 ```bash
-uv run python src/mapping.py map_zones_to_areas # Příklad pro useky_na_zsj
-uv run python src/mapping.py map_buildings_to_zones # Příklad pro domy_na_useky
+uv run python process.py useky_na_zsj
+uv run python process.py parking
+uv run python join.py
 ```
+
+První příkaz zachová existující vazby v `data/useky_zsj_mapping.csv`. Pouze pro
+chybějící úseky stáhne [hranice RÚIAN pro Prahu](https://services.cuzk.gov.cz/shp/obec/epsg-5514/554782.zip)
+od ČÚZK, vrstvu `ZSJ_P`. Poslední známý tvar každého úseku z TSK přiřadí k ZSJ
+s největším plošným překryvem v EPSG:5514. Sloupec `overlap` udává podíl plochy
+úseku. Remíza nebo nulový překryv znamená, že úsek zůstane nezařazený.
+Kód určuje lokalitu, u již známého kódu zachováváme zavedený název.
+Jde o jedno přiřazení pro celou časovou řadu, nikoli rekonstrukci historických hranic.
+
+Kontrola za listopad 2026 doplnila 108 úseků včetně pěti historických.
+[80 dříve přiřazených úseků](output/zsj-k-revizi-2026-11.csv) by podle současných
+hranic spadalo jinam. Původní přiřazení zůstala zachována. Snímek ČÚZK ze
+16. 12. 2026 měl SHA-256 `9b15216979c7a44a14b1b2dfaafa1eafa187fabbc9994fb54c4407a4aba87b61`.
 
 Statické mapování domů na úseky je historický podklad a nesmí se naslepo
 regenerovat do produkčních dat. Pro porovnání jednoho měsíce vytvořte kandidáta
