@@ -102,3 +102,9 @@ test("groups too small in every period are shown together", () => {
   assert.equal(Math.round(rest.share * 100), 3);
   assert.deepEqual(mergeSmallGroups([period("den", { Rezidenti: 0.99, Ostatní: 0.01 })])[0].groups[1].parts, ["Ostatní"]);
 });
+
+test("small visitor groups stay visible in the overview", () => {
+  const names = ["Platící návštěvníci", "Neplatící návštěvníci", "Přenosná oprávnění"];
+  const groups = names.map((series) => ({ series, share: 0.01, value: 1 }));
+  assert.deepEqual(mergeSmallGroups([{ groups }])[0].groups.map((group) => group.series), names);
+});

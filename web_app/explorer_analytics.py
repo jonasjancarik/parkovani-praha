@@ -27,7 +27,9 @@ PARKER_TYPES = {
     "Rezidenti": "rezidentska",
     "Vlastníci": "vlastnicka",
     "Podnikatelé": "abonentska",
-    "Návštěvníci": "navstevnici",
+    "Platící návštěvníci": "navstevnici_platici",
+    "Neplatící návštěvníci": "navstevnici_neplatici",
+    "Přenosná oprávnění": "prenosna",
     "Ostatní": "ostatni",
     "Sociální": "socialni",
 }

@@ -124,7 +124,7 @@ def _rounded_or_none(value: object, digits: int = 0) -> int | float | None:
 
 
 def parker_counts(rows: pd.DataFrame) -> pd.DataFrame:
-    """Group small categories once. Transferable permits already count as visitors."""
+    """Group small categories once. Keep the two visitor groups and transferable permits separate."""
     other = [key for key in ("ostatni", "carsharing", "ekologicka") if key in rows]
     if not other:
         return rows

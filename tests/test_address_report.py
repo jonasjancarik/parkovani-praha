@@ -197,6 +197,16 @@ def test_circle_history_estimates_a_zone_gap_from_the_other_zones(data, zone_ind
     assert series[0]["occupancy"] == 0.9
 
 
+def test_address_splits_visitors(data, zone_index) -> None:
+    payload = report(data.assign(navstevnici=9, navstevnici_platici=6, navstevnici_neplatici=2, prenosna=1), zone_index)
+    for section, count in [(payload["reference"]["series"], 1), (payload["radius_series"], 2)]:
+        groups = section[-1]["parkers"]
+        assert "navstevnici" not in groups
+        assert groups["navstevnici_platici"] == 6 * count
+        assert groups["navstevnici_neplatici"] == 2 * count
+        assert groups["prenosna"] == count
+
+
 def test_address_counts_other_parked_cars_once(data, zone_index) -> None:
     payload = report(data.assign(ostatni=2, carsharing=3, ekologicka=5), zone_index)
     assert payload["reference"]["series"][-1]["parkers"]["ostatni"] == 10

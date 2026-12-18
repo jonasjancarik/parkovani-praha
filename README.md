@@ -135,7 +135,9 @@ same sections. This subset can differ from the citywide and long-term totals.
 
 The overview, explorer and
 address report group carsharing and ecological parking with `Ostatní`.
-Transferable permits already count as visitors. Empty spaces are excluded from
+They report paying visitors (`navstevnici_platici`), visitors without a valid
+permit (`navstevnici_neplatici`) and transferable permits (`prenosna`) separately.
+Their sum is the original `navstevnici` column. Empty spaces are excluded from
 parked-car shares. Permits per space measure neither occupancy nor unmet demand.
 
 The explorer, called `Vývoj a srovnání` in the navigation, now lives at `/?page=explorer`. Explorer links shared earlier, which

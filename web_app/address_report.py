@@ -56,7 +56,8 @@ RADIUS_COLUMNS = [
     "obsazenost",
     "respektovanost",
 ]
-PARKER_GROUPS = ["rezidentska", "socialni", "vlastnicka", "abonentska", "navstevnici", "ostatni", "volna_mista"]
+PARKER_GROUPS = ["rezidentska", "socialni", "vlastnicka", "abonentska",
+                 "navstevnici_platici", "navstevnici_neplatici", "prenosna", "ostatni", "volna_mista"]
 PERMIT_TYPES = list(POP_MEASURES.values())
 
 

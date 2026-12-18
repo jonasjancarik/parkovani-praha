@@ -30,7 +30,7 @@ import {
 
 const SLATE = "#667386";
 // Red and slate stay reserved for permits and for permits per space, so breakdowns use other hues.
-const PARKER_COLORS = ["#114f50", "#9a684f", "#8a866c", "#b48b87", "#5d8a8b", "#c2a878"];
+const PARKER_COLORS = ["#114f50", "#9a684f", "#8a866c", "#b48b87", "#5d8a8b", "#c2a878", "#725d78"];
 const PERIOD_LABELS = { den: "Ve dne", noc: "V noci" };
 const TREND_HEADINGS = {
   up: "Na jedno místo připadá čím dál víc oprávnění",
@@ -306,7 +306,7 @@ function ParkerSection({ parkers }) {
         </p>
         {hasGroups ? (
           <p>
-            Rezidenti zahrnují i držitele sociálních oprávnění. Podnikatelé jsou v datech TSK
+            Neplatící návštěvníci jsou auta bez platného parkovacího oprávnění. Rezidenti zahrnují i držitele sociálních oprávnění. Podnikatelé jsou v datech TSK
             vedeni jako abonenti. Do ostatních patří i carsharing a ekologická oprávnění.
           </p>
         ) : null}

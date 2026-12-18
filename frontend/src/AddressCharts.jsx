@@ -15,7 +15,9 @@ const PARKER_LABELS = {
   socialni: "Sociální",
   vlastnicka: "Vlastníci",
   abonentska: "Podnikatelé",
-  navstevnici: "Návštěvníci",
+  navstevnici_platici: "Platící návštěvníci",
+  navstevnici_neplatici: "Neplatící návštěvníci",
+  prenosna: "Přenosná oprávnění",
   ostatni: "Ostatní",
   volna_mista: "Volná místa",
 };
@@ -42,6 +44,7 @@ function timeOption(rows, lines, { format = formatNumber, fromZero = true, stack
     grid: { left: 52, right: 16, top: withLegend ? 44 : 16, bottom: 34 },
     legend: withLegend
       ? {
+          type: "scroll",
           top: 3,
           left: 0,
           itemWidth: 16,

@@ -105,6 +105,7 @@ export function mergeSmallGroups(periods, minShare = 0.03) {
   const small = new Set(
     periods[0]?.groups
       .map((group) => group.series)
+      .filter((name) => !["Platící návštěvníci", "Neplatící návštěvníci", "Přenosná oprávnění"].includes(name))
       .filter((name) => periods.every((period) => (shareOf(period, name) ?? 0) < minShare)) ?? [],
   );
   if (small.size < 2) {

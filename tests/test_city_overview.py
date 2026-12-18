@@ -33,6 +33,9 @@ def overview_sample(months=("2025-03-31", "2026-02-28", "2026-03-31")) -> pd.Dat
                         "rezidentska": residents,
                         "socialni": 10,
                         "navstevnici": visitors,
+                        "navstevnici_platici": visitors - 7,
+                        "navstevnici_neplatici": 3,
+                        "prenosna": 4,
                     }
                 )
     frame = pd.DataFrame(rows)
@@ -76,7 +79,10 @@ def test_parker_shares_are_reported_for_day_and_night() -> None:
     assert set(parkers) == {"den", "noc"}
     day = {group["series"]: group["share"] for group in parkers["den"]["groups"]}
     night = {group["series"]: group["share"] for group in parkers["noc"]["groups"]}
-    assert day == {"Rezidenti": pytest.approx(0.6), "Návštěvníci": pytest.approx(0.4)}
+    assert day == pytest.approx({
+        "Rezidenti": 0.6, "Platící návštěvníci": 0.33,
+        "Neplatící návštěvníci": 0.03, "Přenosná oprávnění": 0.04,
+    })
     assert night["Rezidenti"] == pytest.approx(0.9)
     residents = parkers["den"]["groups"][0]
     assert residents["parts"] == ["rezidenti", "rezidenti se sociálním oprávněním"]
@@ -115,6 +121,9 @@ def test_parked_cars_include_all_categories_once_and_exclude_empty_spaces() -> N
     assert sum(g["value"] for g in groups.values()) == 330
     analytics = build_overview_analytics(frame, ExplorerFilters(cast_dne=("den",)))
     assert all(r["value"] == 30 for r in analytics["parkers_by_type"] if r["series"] == "Ostatní")
+    assert {r["series"]: r["value"] for r in analytics["parkers_by_type"] if "návštěvníci" in r["series"]} == {
+        "Platící návštěvníci": 99, "Neplatící návštěvníci": 9,
+    }
     others = [r for r in analytics["parker_share_by_district"] if r["series"] == "Ostatní"]
     assert len(others) == 3
     assert others[0]["share"] == pytest.approx(10 / 110)

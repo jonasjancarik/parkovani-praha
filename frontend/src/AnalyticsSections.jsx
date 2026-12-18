@@ -104,6 +104,7 @@ function timeSeriesOption(rows, { stacked = true, seriesLabels = {}, seriesColor
     color: COLORS,
     grid: { left: 54, right: 18, top: 44, bottom: 38 },
     legend: {
+      type: "scroll",
       top: 3,
       left: 0,
       itemWidth: 16,
@@ -230,11 +231,13 @@ function TrendBreakdown({ analytics, reduceMotion }) {
 }
 
 // Each group keeps its colour in every chart; red and slate stay reserved.
-const PARKER_ORDER = ["Rezidenti", "Sociální", "Návštěvníci", "Podnikatelé", "Vlastníci", "Ostatní"];
+const PARKER_ORDER = ["Rezidenti", "Sociální", "Platící návštěvníci", "Neplatící návštěvníci", "Přenosná oprávnění", "Podnikatelé", "Vlastníci", "Ostatní"];
 const PARKER_COLORS = {
   Rezidenti: "#114f50",
   Sociální: "#5d8a8b",
-  Návštěvníci: "#9a684f",
+  "Platící návštěvníci": "#9a684f",
+  "Neplatící návštěvníci": "#725d78",
+  "Přenosná oprávnění": "#647747",
   Podnikatelé: "#8a866c",
   Vlastníci: "#c2a878",
   Ostatní: "#b48b87",
@@ -259,7 +262,7 @@ function parkerShareOption(rows) {
   return {
     animationDuration: 450,
     grid: { left: 70, right: 12, top: 40, bottom: 26 },
-    legend: { top: 0, left: 0, itemWidth: 13, itemHeight: 8, textStyle: legendText, data: names },
+    legend: { type: "scroll", top: 0, left: 0, itemWidth: 13, itemHeight: 8, textStyle: legendText, data: names },
     tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (value) => percentFormat.format(value) },
     xAxis: { type: "value", max: 1, axisLabel: { ...axisText, formatter: (value) => percentFormat.format(value) }, splitLine },
     yAxis: {
