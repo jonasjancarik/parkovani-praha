@@ -16,7 +16,7 @@ function PlaceLayer({ shapes, choices, selected, onSelect, sections, values, met
   useEffect(() => { handleSelect.current = onSelect; }, [onSelect]);
 
   useEffect(() => {
-    const map = L.map(container.current, { preferCanvas: true, scrollWheelZoom: false, maxZoom: 19 });
+    const map = L.map(container.current, { preferCanvas: true, scrollWheelZoom: true, maxZoom: 19 });
     mapRef.current = map;
     addStreetTiles(map);
     map.setView([50.0755, 14.4378], 12);

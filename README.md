@@ -102,6 +102,7 @@ the period and zone types, before restricting the results to the chosen places
 or to sections present throughout the period.
 
 The `Mapa` tab (`view=map`) uses the same selection as charts and the table.
+Scroll over the map with a mouse wheel or trackpad to zoom at the pointer.
 Click an area or section to toggle it. Neighbouring choices stay visible.
 `GET /api/explorer/map/localities` and `GET /api/explorer/map/sections`
 return current GeoJSON geometries keyed by code. Historical sections without
