@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { addStreetTiles } from "./ZoneMap.jsx";
+import { queryFor } from "./explorerState.js";
+import { formatMonth } from "./chartData.js";
+import { COLORS, MAP_METRICS, NO_DATA, metricColor } from "./mapMetrics.js";
 import { useJson } from "./hooks.js";
 
 const MODES = { localities: "Lokality (ZSJ)", sections: "Parkovací úseky" };
 
-function PlaceLayer({ shapes, choices, selected, onSelect, sections }) {
+function PlaceLayer({ shapes, choices, selected, onSelect, sections, values, metricKey }) {
   const container = useRef(null);
   const mapRef = useRef(null);
   const layers = useRef(new Map());
@@ -47,10 +50,20 @@ function PlaceLayer({ shapes, choices, selected, onSelect, sections }) {
     const map = mapRef.current;
     for (const [code, layer] of layers.current) {
       const active = selected.includes(code);
+      const metric = MAP_METRICS[metricKey];
+      const value = values?.[code]?.[metricKey];
+      const fill = metric.breaks ? metricColor(metric, value) : null;
+      const label = layer.getTooltip().getContent();
+      const name = choices.get(code);
+      const place = (sections ? [code, name] : [name, code]).filter(Boolean).join(" · ");
+      label.textContent = metric.breaks
+        ? place + " · " + metric.label + ": " + (value == null ? "Bez dat" : metric.format(value))
+        : place;
       layer.setStyle({
-        color: active ? "#114f50" : "#726950",
-        weight: active ? 2.5 : sections ? 1.6 : 1,
-        fillOpacity: active ? 0.55 : sections ? 0.32 : 0.12,
+        color: active ? "#241910" : fill && sections ? fill : "#726950",
+        fillColor: fill ?? (active ? "#114f50" : "#726950"),
+        weight: active ? 3 : sections ? 1.8 : 1,
+        fillOpacity: fill ? 0.8 : active ? 0.55 : sections ? 0.32 : 0.12,
       });
       bounds.extend(layer.getBounds());
       if (active) {
@@ -65,13 +78,18 @@ function PlaceLayer({ shapes, choices, selected, onSelect, sections }) {
       map.fitBounds(target, { padding: [20, 20], maxZoom: sections ? 18 : 16, animate: false });
     }
     lastScope.current = scope;
-  }, [scope, selected, choices, sections, shapes]);
+  }, [scope, selected, choices, sections, shapes, values, metricKey]);
 
   return <div ref={container} className="zone-map explorer-map" aria-label="Mapa pro výběr území" />;
 }
 
-export function ExplorerMap({ choices, filters, onChange }) {
-  const [mode, setMode] = useState(filters.sections.length ? "sections" : "localities");
+export function ExplorerMap({ choices, filters, onChange, settings, onSettings }) {
+  const { layer: mode, metric: metricKey } = settings;
+  const metric = MAP_METRICS[metricKey];
+  const query = queryFor({ ...filters, sections: [], localities: [] });
+  const result = useJson(metric.breaks ? "/api/explorer/map/metrics?" + query : null);
+  const data = result.loading || result.error ? null : result.data;
+  const values = data?.[mode];
 
   const selected = filters[mode];
   const options = choices[mode];
@@ -79,30 +97,52 @@ export function ExplorerMap({ choices, filters, onChange }) {
     ? selected.filter((item) => item !== code) : [...selected, code]);
   return (
     <section className="map-selection">
+      <div className="map-controls">
       <div className="chart-toggle" role="group" aria-label="Co vybrat na mapě">
         {Object.entries(MODES).map(([key, label]) => (
           <button key={key} type="button" aria-pressed={mode === key}
-            className={mode === key ? "active" : ""} onClick={() => setMode(key)}>{label}</button>
+            className={mode === key ? "active" : ""} onClick={() => onSettings({ ...settings, layer: key })}>{label}</button>
         ))}
       </div>
+      <label>Obarvit podle
+        <select value={metricKey} onChange={(event) => onSettings({ ...settings, metric: event.target.value })}>
+          {Object.entries(MAP_METRICS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
+        </select>
+      </label>
+      </div>
+      {metric.breaks && <div className="map-scale" aria-live="polite">
+        {result.error ? <p role="alert">Hodnoty se nepodařilo načíst. <button className="text-action" onClick={result.retry}>Zkusit znovu</button></p>
+          : !data ? <p>Načítám hodnoty…</p>
+          : !data.date ? <p>Pro toto období nejsou dostupná data.</p>
+          : <>
+            <strong>{formatMonth(data.date)}</strong>
+            <div className="map-ramp">
+              {COLORS.map((color) => <i key={color} style={{ background: color }} />)}
+              {metric.breaks.map((limit, index) => <span key={limit} style={{ left: (index + 1) * 20 + "%" }}>{metric.format(limit)}</span>)}
+            </div>
+            <span><i style={{ background: NO_DATA }} />Bez dat</span>
+          </>}
+      </div>}
+      {metricKey === "unpaid" && <p>Podíl aut bez platného oprávnění ze všech zaparkovaných aut.</p>}
       <p>Kliknutím přidáte nebo odeberete {mode === "sections" ? "úsek" : "lokalitu"}. Výběr platí i pro grafy a tabulku.</p>
       {selected.length > 0 && <div className="map-picked">
         {selected.map((code) => <button key={code} type="button" onClick={() => toggle(code)}>
-          {mode === "sections" ? code : options.get(code) ?? code} ×
+          {mode === "sections" ? code : options.get(code) ?? code}
+          {metric.breaks && values && " · " + (values[code]?.[metricKey] == null ? "Bez dat" : metric.format(values[code][metricKey]))} ×
         </button>)}
       </div>}
-      <MapContent key={mode} mode={mode} options={options} selected={selected} toggle={toggle} />
+      <MapContent values={values} metricKey={metricKey} key={mode} mode={mode} options={options} selected={selected} toggle={toggle} />
     </section>
   );
 }
 
-function MapContent({ mode, options, selected, toggle }) {
+function MapContent({ mode, options, selected, toggle, metricKey, values }) {
   const request = useJson("/api/explorer/map/" + mode);
   const missing = request.data && [...options.keys()].filter((code) => !request.data[code]).length;
   return request.error ? <p role="alert">Mapu nelze načíst. <button className="text-action" onClick={request.retry}>Zkusit znovu</button></p>
         : request.loading || !request.data ? <p role="status">Načítám mapu…</p>
         : <>
-          <PlaceLayer shapes={request.data} choices={options} selected={selected}
+          <PlaceLayer values={values} metricKey={metricKey} shapes={request.data} choices={options} selected={selected}
             onSelect={toggle} sections={mode === "sections"} />
           <p>Mapa ukazuje dostupné oblasti pro výběr. Používá současné hranice i pro starší období.
             {missing > 0 && <> Bez zákresu: {missing}. Vybrat je můžete ve filtrech.</>}</p>

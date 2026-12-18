@@ -5,6 +5,7 @@ import {
   IconDownload,
   IconInfoCircle,
 } from "@tabler/icons-react";
+import { mapSettings } from "./mapMetrics.js";
 import { ExplorerMap } from "./ExplorerMap.jsx";
 import { EChart } from "./EChart.jsx";
 import { AnalyticsSections } from "./AnalyticsSections.jsx";
@@ -553,6 +554,7 @@ function InsightPanel({ payload, filters, choices }) {
 export function App() {
   const initialState = useMemo(() => initialStateFromSearch(window.location.search), []);
   const [minSpaces, setMinSpaces] = useState(() => minimumFromSearch(window.location.search));
+  const [map, setMap] = useState(() => mapSettings(window.location.search));
   const [view, setView] = useState(initialState.view);
   const [metric, setMetric] = useState(initialState.metric);
   const [socialAsResidents, setSocialAsResidents] = useState(initialState.socialAsResidents);
@@ -623,9 +625,13 @@ export function App() {
   }, [explorerQuery, retryToken]);
 
   useEffect(() => {
-    const query = stateToSearch(filters, view, metric, socialAsResidents, minSpaces);
+    const query = new URLSearchParams(stateToSearch(filters, view, metric, socialAsResidents, minSpaces));
+    if (view === "map") {
+      query.set("layer", map.layer);
+      if (map.metric !== "pressure") query.set("map_metric", map.metric);
+    }
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
-  }, [filters, metric, view, socialAsResidents, minSpaces]);
+  }, [filters, metric, view, socialAsResidents, minSpaces, map]);
 
   const setFilter = (name, value) => setFilters((current) => changeSelection(current, name, value, places));
   const setStart = (value) => setFilters((current) => ({
@@ -745,7 +751,7 @@ export function App() {
             {error ? <ErrorState hasData={hasResults} onRetry={() => setRetryToken((value) => value + 1)} /> : null}
             {hasResults && payload.coverage?.permits_available === false ? <CoverageNotice /> : null}
             {payload && !hasResults ? <NoResultsState onReset={resetFilters} /> : null}
-            {payload && view === "map" && <ExplorerMap choices={choices} filters={filters} onChange={setFilter} />}
+            {payload && view === "map" && <ExplorerMap settings={map} onSettings={setMap} choices={choices} filters={filters} onChange={setFilter} />}
             {hasResults && view === "charts" ? <ChartView payload={payload} metric={metric} onMetric={setMetric} /> : null}
             {hasResults && view === "table" ? <TableView payload={payload} /> : null}
             </div>

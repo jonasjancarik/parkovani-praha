@@ -371,3 +371,35 @@ def _spaces_by_zone(base: pd.DataFrame) -> list[dict]:
         }
         for row in grouped.itertuples(index=False)
     ]
+
+
+def map_metrics(df: pd.DataFrame, filters: ExplorerFilters) -> dict:
+    """Compare neighbouring places in one month, independently of map clicks."""
+    scoped = _filter_rows(df, filters, apply_cast_dne=False)
+    if scoped.empty:
+        return {"date": None, "localities": {}, "sections": {}}
+    latest = scoped["date"].max()
+    month = scoped[scoped["date"].eq(latest)]
+    capacity = "parkovacich_mist_v_zps"
+    base = canonical_zone_month_rows(month).set_index("kod_useku")
+    base = base.loc[base[capacity].gt(0), ["kod_zsj", capacity, "POP_CELKEM"]].copy()
+
+    observations = month[month["cast_dne"].isin(filters.cast_dne)] if filters.cast_dne else month
+    # Average within each section before combining sections with different coverage.
+    base["occupancy"] = observations.groupby("kod_useku")["obsazenost"].mean()
+    base["occupied"] = base["occupancy"] * base[capacity]
+    base["measured"] = base[capacity].where(base["occupancy"].notna())
+    counts = observations[["kod_useku", "navstevnici_neplatici", "soucet_vsech_typu", "volna_mista"]].dropna()
+    counts = counts.assign(parked=counts["soucet_vsech_typu"] - counts["volna_mista"])
+    base = base.join(counts.groupby("kod_useku")[["navstevnici_neplatici", "parked"]].mean())
+
+    def indicators(rows):
+        values = pd.DataFrame({
+            "pressure": rows["POP_CELKEM"] / rows[capacity],
+            "occupancy": rows["occupied"] / rows["measured"],
+            "unpaid": rows["navstevnici_neplatici"] / rows["parked"].where(rows["parked"] > 0),
+        })
+        return values.replace([np.inf, -np.inf, np.nan], None).to_dict("index")
+
+    localities = base.groupby("kod_zsj").sum(numeric_only=True, min_count=1)
+    return {"date": latest.date().isoformat(), "localities": indicators(localities), "sections": indicators(base)}

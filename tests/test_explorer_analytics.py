@@ -181,3 +181,30 @@ def test_locality_minimum_applies_only_to_the_ranking_month():
     # A formerly large area must not be ranked when it shrinks below the limit.
     frame.loc[~latest, "parkovacich_mist_v_zps"] = 200
     assert build_overview_analytics(frame, ExplorerFilters())["zsj_pressure_alternatives"]["200"] == []
+
+
+def test_map_metrics_use_one_month_weight_capacity_and_exclude_empty_spaces():
+    from web_app.explorer_analytics import map_metrics
+    import pytest
+
+    frame = pd.DataFrame([
+        dict(date=pd.Timestamp(month), kod_useku=code, kod_zsj="001", typ_zony="RES",
+             cast_dne=period, parkovacich_mist_v_zps=spaces, POP_CELKEM=permits,
+             obsazenost=occupancy, navstevnici_neplatici=unpaid,
+             soucet_vsech_typu=parked + 5, volna_mista=5)
+        for month, code, period, spaces, permits, occupancy, unpaid, parked in [
+            ("2025-01-31", "A", "den", 20, 200, 1, 15, 20),
+            ("2025-02-28", "A", "den", 10, 15, 0.5, 1, 5),
+            ("2025-02-28", "A", "noc", 10, 15, 1.1, 0, 11),
+            ("2025-02-28", "B", "den", 30, 25, 1, 2, 30),
+            ("2025-02-28", "C", "noc", 0, 0, 0, 0, 0),
+        ]
+    ])
+    result = map_metrics(frame, ExplorerFilters(cast_dne=("den",)))
+    assert result["date"] == "2025-02-28"
+    assert result["localities"]["001"] == pytest.approx(dict(pressure=1, occupancy=0.875, unpaid=3/35))
+    assert "C" not in result["sections"]
+    night = map_metrics(frame, ExplorerFilters(cast_dne=("noc",)))
+    assert night["sections"]["B"] == dict(pressure=25/30, occupancy=None, unpaid=None)
+    assert night["localities"]["001"] == pytest.approx(dict(pressure=1, occupancy=1.1, unpaid=0))
+    assert map_metrics(frame, ExplorerFilters())["sections"]["A"]["unpaid"] == 1/16

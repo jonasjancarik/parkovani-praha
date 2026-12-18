@@ -28,7 +28,7 @@ from address_report import (  # noqa: E402
 from city_overview import build_city_overview  # noqa: E402
 from config import ZONES_SNAPSHOT_PATH  # noqa: E402
 from data import last_download_date, load_parking_data  # noqa: E402
-from explorer_analytics import build_overview_analytics  # noqa: E402
+from explorer_analytics import build_overview_analytics, map_metrics  # noqa: E402
 from explorer_data import (  # noqa: E402
     _filter_rows, _rounded_or_none, build_explorer_payload, canonical_zone_month_rows, make_filters,
 )
@@ -120,6 +120,23 @@ def zone_index():
 @lru_cache(maxsize=1)
 def locality_shapes() -> dict:
     return json.loads((WEB_APP_DIR / "assets" / "zsj.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=8)
+def cached_map_metrics(filters):
+    return map_metrics(parking_data(), filters)
+
+
+@app.get("/api/explorer/map/metrics")
+def explorer_map_metrics(
+    start: date | None = None,
+    end: date | None = None,
+    cast_dne: list[str] | None = Query(default=None),
+    district: list[str] | None = Query(default=None),
+    zone_type: list[str] | None = Query(default=None),
+    same_zones: bool = False,
+) -> dict:
+    return cached_map_metrics(make_filters(start, end, cast_dne, district, zone_type, same_zones))
 
 
 @app.get("/api/explorer/map/localities")

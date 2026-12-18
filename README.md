@@ -107,6 +107,22 @@ Click an area or section to toggle it. Neighbouring choices stay visible.
 return current GeoJSON geometries keyed by code. Historical sections without
 a current outline remain selectable from the list.
 
+### Map colours
+
+`GET /api/explorer/map/metrics` returns the last available month in the chosen
+period and values keyed by locality and section code. Districts, zone types
+and the stable-section filter define the comparison area. Selecting individual
+localities or sections keeps neighbouring values visible. The URL preserves
+`layer` (localities or sections) and `map_metric` (pressure, occupancy, unpaid
+or none). Grey means the value is unavailable.
+
+Pressure divides total permits by spaces, counting each section once.
+Occupancy and unpaid shares use the selected measurement times, averaging
+observations within each section first. Locality occupancy is weighted by
+measured capacity. The unpaid share divides cars without a valid permit by
+all parked cars, excluding vacant spaces. Missing measurements are skipped.
+Occupancy above 100% is retained.
+
 ### Locality comparisons
 
 `/api/explorer` groups sections by the text identifier `kod_zsj` after applying
