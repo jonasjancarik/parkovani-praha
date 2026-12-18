@@ -50,6 +50,10 @@ záměrně nerestartuje, protože běžící server mu nepatří.
 
 The React explorer reuses the existing Python data layer through a small FastAPI API.
 
+The appearance control in the masthead follows the system colour scheme by
+default. Choose Světlý or Tmavý to override it for this browser. Charts, map
+layers and legends follow the same setting across all three pages.
+
 Start the API:
 
 ```bash

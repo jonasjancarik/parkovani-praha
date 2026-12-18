@@ -1,3 +1,4 @@
+import { useTheme } from "./Theme.jsx";
 import { useMemo } from "react";
 
 import { EChart } from "./EChart.jsx";
@@ -5,11 +6,6 @@ import { formatMonth, materializeMonthlyRows } from "./chartData.js";
 import { formatNumber, formatPercent } from "./format.js";
 import { SOCIAL_NOTE, SOCIAL_OPTIONS, mergeColumns } from "./parkerGroups.js";
 
-const RED = "#e33b32";
-const TEAL = "#114f50";
-// Breakdowns stay clear of red and slate, which mean permits and permits per space.
-const MUTED = ["#114f50", "#9a684f", "#8a866c", "#b48b87", "#5d8a8b", "#c2a878", "#77736a", "#d6cfc2"];
-const EMPTY_SPACE = "#cfc8bb";
 const PARKER_LABELS = {
   rezidentska: "Rezidenti",
   socialni: "Sociální",
@@ -32,7 +28,7 @@ const PERMIT_LABELS = {
   pop_socialni: "Sociální",
 };
 const DAY = 24 * 3600 * 1000;
-const axisText = { color: "#77736a", fontFamily: "Inter, sans-serif", fontSize: 11 };
+const axisText = { fontFamily: "Inter, sans-serif", fontSize: 11 };
 const pointValue = (value) => (Array.isArray(value) ? value.at(-1) : value);
 
 function timeOption(rows, lines, { format = formatNumber, fromZero = true, stacked = false, reduceMotion }) {
@@ -49,20 +45,16 @@ function timeOption(rows, lines, { format = formatNumber, fromZero = true, stack
           left: 0,
           itemWidth: 16,
           itemHeight: 3,
-          textStyle: { color: "#4f4c45", fontFamily: "Inter, sans-serif", fontSize: 11 },
+          textStyle: { fontFamily: "Inter, sans-serif", fontSize: 11 },
         }
       : { show: false },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#fffdf8",
-      borderColor: "#d9d4ca",
-      textStyle: { color: "#26251f", fontFamily: "Inter, sans-serif" },
       valueFormatter: (value) => format(pointValue(value)),
     },
     xAxis: {
       type: "time",
       boundaryGap: false,
-      axisLine: { lineStyle: { color: "#aaa59a" } },
       axisTick: { show: false },
       // One label per year; a span of a year or two gets months instead.
       minInterval: (yearly ? 365 : 28) * DAY,
@@ -74,7 +66,7 @@ function timeOption(rows, lines, { format = formatNumber, fromZero = true, stack
       scale: !fromZero,
       minInterval: format === formatNumber ? 1 : undefined,
       axisLabel: { ...axisText, formatter: format },
-      splitLine: { lineStyle: { color: "#e4dfd5", type: "dashed" } },
+      splitLine: { lineStyle: { type: "dashed" } },
     },
     series: lines.flatMap((line) => {
       const base = {
@@ -137,24 +129,26 @@ export function SocialToggle({ value, onChange }) {
 }
 
 export function CapacityChart({ series, reduceMotion }) {
+  const { colors } = useTheme();
   const option = useMemo(
-    () => timeOption(series, [{ key: "spaces", name: "Parkovací místa", color: TEAL }], { fromZero: false, reduceMotion }),
-    [series, reduceMotion],
+    () => timeOption(series, [{ key: "spaces", name: "Parkovací místa", color: colors.teal }], { fromZero: false, reduceMotion }),
+    [colors, series, reduceMotion],
   );
   return <EChart option={option} className="address-chart" ariaLabel="Vývoj počtu parkovacích míst ve vybraném okruhu" />;
 }
 
-function breakdownLines(rows, labels) {
+function breakdownLines(colors, rows, labels) {
   return Object.keys(labels)
     .filter((key) => rows.some((row) => row[key] > 0))
     .map((key, index) => ({
       key,
       name: labels[key],
-      color: key === "volna_mista" ? EMPTY_SPACE : MUTED[index % MUTED.length],
+      color: key === "volna_mista" ? colors.empty : colors.groups[index % colors.groups.length],
     }));
 }
 
 export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAsResidents = true }) {
+  const { colors } = useTheme();
   const charts = useMemo(() => {
     const rows = series.map((row) => {
       const parkers = socialAsResidents ? mergeColumns(row.parkers, "socialni", "rezidentska") : row.parkers;
@@ -168,8 +162,8 @@ export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAs
       {
         title: "Oprávnění a místa",
         option: timeOption(rows, [
-          { key: "permits", name: "Parkovací oprávnění", color: RED },
-          { key: "spaces", name: "Parkovací místa", color: TEAL },
+          { key: "permits", name: "Parkovací oprávnění", color: colors.red },
+          { key: "spaces", name: "Parkovací místa", color: colors.teal },
         ], settings),
       },
       {
@@ -178,21 +172,21 @@ export function ReferenceCharts({ series, reduceMotion, scope = "zone", socialAs
           ? "Čím víc míst úsek má, tím víc ovlivní průměr."
           : "Podíl obsazených míst a podíl aut, která parkují oprávněně.",
         option: timeOption(rows, [
-          { key: "occupancy", name: "Obsazenost", color: MUTED[1] },
-          { key: "respect", name: "Respektovanost", color: MUTED[4] },
+          { key: "occupancy", name: "Obsazenost", color: colors.groups[1] },
+          { key: "respect", name: "Respektovanost", color: colors.groups[4] },
         ], { ...settings, format: formatPercent }),
       },
       {
         title: "Kdo tu parkuje",
         note: "Odhad počtu aut podle skupiny a počet volných míst.",
-        option: timeOption(rows, breakdownLines(rows, PARKER_LABELS), { ...settings, stacked: true }),
+        option: timeOption(rows, breakdownLines(colors, rows, PARKER_LABELS), { ...settings, stacked: true }),
       },
       {
         title: "Oprávnění podle typu",
-        option: timeOption(rows, breakdownLines(rows, PERMIT_LABELS), { ...settings, stacked: true }),
+        option: timeOption(rows, breakdownLines(colors, rows, PERMIT_LABELS), { ...settings, stacked: true }),
       },
     ];
-  }, [series, reduceMotion, scope, socialAsResidents]);
+  }, [colors, series, reduceMotion, scope, socialAsResidents]);
 
   return (
     <div className="reference-charts">

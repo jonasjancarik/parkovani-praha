@@ -1,3 +1,4 @@
+import { useTheme } from "./Theme.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { ParkingMapDialog } from "./ParkingMapDialog.jsx";
 import { districtLocative } from "./overviewState.js";
@@ -5,12 +6,7 @@ import { EChart } from "./EChart.jsx";
 import { formatMonth, materializeMonthlyRows, niceAxisMax, spreadLabels } from "./chartData.js";
 import { SOCIAL_NOTE, SOCIAL_OPTIONS, mergeSeries } from "./parkerGroups.js";
 
-// Red and slate stay reserved for permits and for permits per space, so breakdowns use other hues.
-const COLORS = ["#114f50", "#9a684f", "#8a866c", "#b48b87", "#5d8a8b", "#c2a878"];
-const SLATE = "#667386";
-const QUIET_LINE = "#bdb6aa";
 const ZONE_LABELS = { MIX: "Smíšená", OST: "Ostatní", RES: "Rezidentní", VIS: "Návštěvnická" };
-const ZONE_COLORS = { RES: "#114f50", MIX: "#9a684f", VIS: "#8a866c", OST: "#b48b87" };
 const numberFormat = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 });
 const ratioFormat = new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const scalarValue = (value) => Array.isArray(value) ? value.at(-1) : value;
@@ -33,10 +29,10 @@ function motionOption(option, reduceMotion) {
 }
 const percentFormat = new Intl.NumberFormat("cs-CZ", { style: "percent", maximumFractionDigits: 0 });
 
-const axisText = { color: "#77736a", fontFamily: "Inter, sans-serif", fontSize: 11 };
-const legendText = { color: "#4f4c45", fontFamily: "Inter, sans-serif", fontSize: 11 };
+const axisText = { fontFamily: "Inter, sans-serif", fontSize: 11 };
+const legendText = { fontFamily: "Inter, sans-serif", fontSize: 11 };
 const monthPointer = { label: { formatter: ({ value }) => formatMonth(value) } };
-const splitLine = { lineStyle: { color: "#e4dfd5", type: "dashed" } };
+const splitLine = { lineStyle: { type: "dashed" } };
 
 function lineGradient(color, faded) {
   return {
@@ -89,7 +85,7 @@ function compactSeries(rows, limit = 5) {
   return [...merged.values()];
 }
 
-function timeSeriesOption(rows, { stacked = true, seriesLabels = {}, seriesColors = {} } = {}) {
+function timeSeriesOption(colors, rows, { stacked = true, seriesLabels = {}, seriesColors = {} } = {}) {
   const compactRows = compactSeries(rows);
   const dates = [...new Set(compactRows.map((row) => row.date))].sort();
   const calendarDates = materializeMonthlyRows(
@@ -98,10 +94,10 @@ function timeSeriesOption(rows, { stacked = true, seriesLabels = {}, seriesColor
   ).map((row) => row.date);
   const names = [...new Set(compactRows.map((row) => row.series))];
   const valueByKey = new Map(compactRows.map((row) => [`${row.date}|${row.series}`, row.value]));
-  const colorOf = (name, index) => seriesColors[name] ?? COLORS[index % COLORS.length];
+  const colorOf = (name, index) => seriesColors[name] ?? colors.groups[index % colors.groups.length];
   return {
     animationDuration: 500,
-    color: COLORS,
+    color: colors.groups,
     grid: { left: 54, right: 18, top: 44, bottom: 38 },
     legend: {
       type: "scroll",
@@ -114,15 +110,11 @@ function timeSeriesOption(rows, { stacked = true, seriesLabels = {}, seriesColor
     },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#fffdf8",
-      borderColor: "#d9d4ca",
-      textStyle: { color: "#26251f", fontFamily: "Inter, sans-serif" },
       valueFormatter: formatNumber,
     },
     xAxis: {
       type: "time",
       boundaryGap: false,
-      axisLine: { lineStyle: { color: "#aaa59a" } },
       axisTick: { show: false },
       axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true },
       axisPointer: monthPointer,
@@ -182,12 +174,13 @@ function AnalysisHeader({ title, subtitle, children }) {
 }
 
 function TrendBreakdown({ analytics, reduceMotion }) {
+  const { colors } = useTheme();
   const [mode, setMode] = useState("spaces");
   const configuration = {
     spaces: {
       rows: analytics.spaces_by_zone,
       seriesLabels: ZONE_LABELS,
-      seriesColors: ZONE_COLORS,
+      seriesColors: colors.zones,
       title: "Vývoj počtu míst podle typu zóny",
     },
     permits: {
@@ -196,20 +189,20 @@ function TrendBreakdown({ analytics, reduceMotion }) {
     },
     parkers: {
       rows: analytics.parkers_by_type,
-      seriesColors: PARKER_COLORS,
+      seriesColors: colors.parkers,
       title: "Kdo v zónách parkuje",
       subtitle: "Odhad počtu zaparkovaných aut podle skupiny.",
     },
   }[mode];
   const option = useMemo(
     () => motionOption(
-      timeSeriesOption(configuration.rows, {
+      timeSeriesOption(colors, configuration.rows, {
         seriesLabels: configuration.seriesLabels,
         seriesColors: configuration.seriesColors,
       }),
       reduceMotion,
     ),
-    [configuration.rows, configuration.seriesLabels, configuration.seriesColors, reduceMotion],
+    [colors, configuration.rows, configuration.seriesLabels, configuration.seriesColors, reduceMotion],
   );
   return (
     <section className="analysis-section trend-breakdown">
@@ -232,16 +225,6 @@ function TrendBreakdown({ analytics, reduceMotion }) {
 
 // Each group keeps its colour in every chart; red and slate stay reserved.
 const PARKER_ORDER = ["Rezidenti", "Sociální", "Platící návštěvníci", "Neplatící návštěvníci", "Přenosná oprávnění", "Podnikatelé", "Vlastníci", "Ostatní"];
-const PARKER_COLORS = {
-  Rezidenti: "#114f50",
-  Sociální: "#5d8a8b",
-  "Platící návštěvníci": "#9a684f",
-  "Neplatící návštěvníci": "#725d78",
-  "Přenosná oprávnění": "#647747",
-  Podnikatelé: "#8a866c",
-  Vlastníci: "#c2a878",
-  Ostatní: "#b48b87",
-};
 const PARKER_ROW_HEIGHT = 34;
 
 function spacesText(count) {
@@ -253,7 +236,7 @@ function parkerOrder(names) {
   return [...names].sort((a, b) => (PARKER_ORDER.indexOf(a) + 1 || 99) - (PARKER_ORDER.indexOf(b) + 1 || 99));
 }
 
-function parkerShareOption(rows) {
+function parkerShareOption(colors, rows) {
   const shareByKey = new Map(rows.map((row) => [`${row.district}|${row.series}`, row.share]));
   // Districts with the most residents first, so that the bars read as a ranking.
   const districts = [...new Set(rows.map((row) => row.district))]
@@ -278,12 +261,12 @@ function parkerShareOption(rows) {
       type: "bar",
       stack: "share",
       barWidth: 18,
-      itemStyle: { color: PARKER_COLORS[name] ?? QUIET_LINE },
+      itemStyle: { color: colors.parkers[name] ?? colors.quiet },
       label: {
         show: true,
         position: "inside",
         formatter: ({ value }) => (value >= 0.08 ? percentFormat.format(value) : ""),
-        color: ["Vlastníci", "Ostatní"].includes(name) ? "#24231f" : "#fffdf8",
+        color: colors.tileText(colors.parkers[name]),
         fontFamily: "Inter, sans-serif",
         fontSize: 11,
       },
@@ -294,9 +277,10 @@ function parkerShareOption(rows) {
 }
 
 function CompositionSection({ analytics, reduceMotion }) {
+  const { colors } = useTheme();
   const parkerOption = useMemo(
-    () => motionOption(parkerShareOption(analytics.parker_share_by_district), reduceMotion),
-    [analytics.parker_share_by_district, reduceMotion],
+    () => motionOption(parkerShareOption(colors, analytics.parker_share_by_district), reduceMotion),
+    [colors, analytics.parker_share_by_district, reduceMotion],
   );
   const districts = [...new Set(analytics.parker_share_by_district.map((row) => row.district))];
   const title = districts.length === 1
@@ -311,7 +295,7 @@ function CompositionSection({ analytics, reduceMotion }) {
             {analytics.zone_mix.map((row, index) => (
               <span
                 key={row.zone_type}
-                style={{ flexGrow: row.share, background: ZONE_COLORS[row.zone_type] ?? COLORS[index % COLORS.length] }}
+                style={{ flexGrow: row.share, background: colors.zones[row.zone_type] ?? colors.groups[index % colors.groups.length] }}
               />
             ))}
           </div>
@@ -321,7 +305,7 @@ function CompositionSection({ analytics, reduceMotion }) {
               {analytics.zone_mix.map((row, index) => (
                 <tr key={row.zone_type}>
                   <th scope="row">
-                    <i style={{ background: ZONE_COLORS[row.zone_type] ?? COLORS[index % COLORS.length] }} aria-hidden="true" />
+                    <i style={{ background: colors.zones[row.zone_type] ?? colors.groups[index % colors.groups.length] }} aria-hidden="true" />
                     {ZONE_LABELS[row.zone_type] ?? row.zone_type}
                   </th>
                   <td>{spacesText(row.spaces)}</td>
@@ -348,7 +332,7 @@ function CompositionSection({ analytics, reduceMotion }) {
   );
 }
 
-function changeScatterOption(rows) {
+function changeScatterOption(colors, rows) {
   return {
     animationDuration: 450,
     grid: { left: 58, right: 20, top: 24, bottom: 42 },
@@ -362,13 +346,13 @@ function changeScatterOption(rows) {
       type: "scatter",
       symbolSize: (value) => Math.max(6, Math.min(20, Math.sqrt(value[2]) / 5)),
       data: rows.map((row) => [row.start_permits, row.annual_change, row.end_permits, row.name]),
-      itemStyle: { color: "#114f50", opacity: 0.72 },
-      emphasis: { itemStyle: { color: "#24231f", opacity: 1 } },
+      itemStyle: { color: colors.teal, opacity: 0.72 },
+      emphasis: { itemStyle: { color: colors.ink, opacity: 1 } },
     }],
   };
 }
 
-function histogramOption(rows) {
+function histogramOption(colors, rows) {
   const values = rows.reduce((result, row) => {
     if (Number.isFinite(row.annual_change)) result.push(row.annual_change);
     return result;
@@ -404,18 +388,19 @@ function histogramOption(rows) {
       axisLabel: { ...axisText, interval: 1, rotate: 24 },
     },
     yAxis: { type: "value", minInterval: 1, axisLabel: axisText, splitLine },
-    series: [{ type: "bar", barWidth: "72%", data: bins.map((bin) => bin.count), itemStyle: { color: "#5d8a8b" } }],
+    series: [{ type: "bar", barWidth: "72%", data: bins.map((bin) => bin.count), itemStyle: { color: colors.groups[4] } }],
   };
 }
 
 function ChangeSection({ analytics, reduceMotion, onMap }) {
+  const { colors } = useTheme();
   const [mode, setMode] = useState("scatter");
   const option = useMemo(
     () => motionOption(
-      mode === "scatter" ? changeScatterOption(analytics.zsj_changes) : histogramOption(analytics.zsj_changes),
+      mode === "scatter" ? changeScatterOption(colors, analytics.zsj_changes) : histogramOption(colors, analytics.zsj_changes),
       reduceMotion,
     ),
-    [analytics.zsj_changes, mode, reduceMotion],
+    [colors, analytics.zsj_changes, mode, reduceMotion],
   );
   return (
     <section className="analysis-section change-section">
@@ -468,7 +453,7 @@ function localityTooltip(items) {
   return table;
 }
 
-function zsjPressureOption(rows, compact = false) {
+function zsjPressureOption(colors, rows, compact = false) {
   const dates = [...new Set(rows.map((row) => row.date))].sort();
   const calendarDates = materializeMonthlyRows(
     dates.map((date) => ({ date, present: true })),
@@ -492,15 +477,15 @@ function zsjPressureOption(rows, compact = false) {
   const labels = codes.map((code, index) => ({
     row: byMonth.get(`${dates.at(-1)}|${code}`),
     top: PRESSURE_GRID.top + labelPositions[index],
-    color: COLORS[index],
+    color: colors.groups[index],
     leader: index === leader,
   })).sort((a, b) => a.top - b.top);
   const option = {
     animationDuration: 450,
-    color: compact ? COLORS : codes.map((_, index) => (index === leader ? SLATE : QUIET_LINE)),
+    color: compact ? colors.groups : codes.map((_, index) => (index === leader ? colors.slate : colors.quiet)),
     grid: compact ? { ...PRESSURE_GRID, right: 18 } : PRESSURE_GRID,
     tooltip: { trigger: "axis", confine: true, padding: 8, formatter: localityTooltip },
-    xAxis: { type: "time", boundaryGap: false, axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true }, axisPointer: monthPointer, axisTick: { show: false }, axisLine: { lineStyle: { color: "#aaa59a" } } },
+    xAxis: { type: "time", boundaryGap: false, axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true }, axisPointer: monthPointer, axisTick: { show: false } },
     yAxis: { type: "value", max: axisMax, axisLabel: { ...axisText, formatter: (value) => ratioFormat.format(value) }, splitLine },
     series: codes.map((code, index) => ({
       id: code,
@@ -518,13 +503,13 @@ function zsjPressureOption(rows, compact = false) {
         : { width: index === leader ? 2.2 : 1.3 },
       emphasis: compact
         ? { focus: "series" }
-        : { focus: "series", lineStyle: { color: "#114f50", width: 2.4 } },
+        : { focus: "series", lineStyle: { color: colors.teal, width: 2.4 } },
     })),
   };
   return { labels, option };
 }
 
-function forecastOption(rows, district) {
+function forecastOption(colors, rows, district) {
   const selected = rows.filter((row) => row.district === district);
   const actual = selected.filter((row) => row.kind === "Skutečnost");
   const forecast = selected.filter((row) => row.kind === "Predikce");
@@ -532,11 +517,11 @@ function forecastOption(rows, district) {
   const forecastWithGaps = materializeMonthlyRows(forecast, ["value"]);
   return {
     animationDuration: 450,
-    color: [SLATE, SLATE],
+    color: [colors.slate, colors.slate],
     grid: { left: 48, right: 18, top: 30, bottom: 38 },
     legend: { top: 0, left: 0, itemWidth: 16, itemHeight: 3, textStyle: legendText },
     tooltip: { trigger: "axis", valueFormatter: formatRatio },
-    xAxis: { type: "time", axisLabel: { ...axisText, formatter: "{yyyy}" }, axisPointer: monthPointer, axisLine: { lineStyle: { color: "#aaa59a" } }, splitLine: { show: false } },
+    xAxis: { type: "time", axisLabel: { ...axisText, formatter: "{yyyy}" }, axisPointer: monthPointer, splitLine: { show: false } },
     yAxis: { type: "value", axisLabel: { ...axisText, formatter: (value) => ratioFormat.format(value) }, splitLine },
     series: [
       {
@@ -546,20 +531,21 @@ function forecastOption(rows, district) {
         smooth: false,
         connectNulls: false,
         data: actualWithGaps.map((row) => [row.date, row.value]),
-        lineStyle: { width: 2.1, color: lineGradient(SLATE, "#aeb6c0") },
+        lineStyle: { width: 2.1, color: lineGradient(colors.slate, colors.dark ? "#7689a4" : "#aeb6c0") },
       },
       {
         name: "Odhad",
         type: "line",
         showSymbol: false,
         data: forecastWithGaps.map((row) => [row.date, row.value]),
-        lineStyle: { width: 2, type: "dashed", color: SLATE },
+        lineStyle: { width: 2, type: "dashed", color: colors.slate },
       },
     ],
   };
 }
 
 function PressureAndForecast({ analytics, reduceMotion, minSpaces, onMinimum, onMap }) {
+  const { colors } = useTheme();
   const compact = useMediaQuery("(max-width: 760px)");
   const districts = useMemo(
     () => [...new Set(analytics.forecast.map((row) => row.district))].sort(),
@@ -570,12 +556,12 @@ function PressureAndForecast({ analytics, reduceMotion, minSpaces, onMinimum, on
   const rows = minSpaces === 50 ? analytics.zsj_pressure : analytics.zsj_pressure_alternatives[minSpaces];
   const pressure = useMemo(() => {
     if (!rows.length) return null;
-    const { labels, option } = zsjPressureOption(rows, compact);
+    const { labels, option } = zsjPressureOption(colors, rows, compact);
     return { labels, option: motionOption(option, reduceMotion) };
-  }, [rows, compact, reduceMotion]);
+  }, [colors, rows, compact, reduceMotion]);
   const forecastChart = useMemo(
-    () => motionOption(forecastOption(analytics.forecast, district), reduceMotion),
-    [analytics.forecast, district, reduceMotion],
+    () => motionOption(forecastOption(colors, analytics.forecast, district), reduceMotion),
+    [colors, analytics.forecast, district, reduceMotion],
   );
   return (
     <section className="analysis-section pressure-forecast-section">

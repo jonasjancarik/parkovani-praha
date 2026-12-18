@@ -10,9 +10,17 @@ export const MAP_METRICS = {
 export const COLORS = ["#f4e3a8", "#a9d2b1", "#59ab9f", "#237782", "#183c59"];
 export const NO_DATA = "#bdbbb5";
 
-export function metricColor(metric, value) {
-  if (!Number.isFinite(value)) return NO_DATA;
-  return COLORS[metric.breaks.filter((limit) => value >= limit).length];
+const lightPalette = { ramp: COLORS, noData: NO_DATA };
+const darkPalette = { ramp: ["#ffe4a0", "#abdca5", "#58c3ad", "#3291a9", "#5169ae"], noData: "#868681" };
+
+export function mapPalette(dark) {
+  return dark ? darkPalette : lightPalette;
+}
+
+export function metricColor(metric, value, dark = false) {
+  const { ramp, noData } = mapPalette(dark);
+  if (!Number.isFinite(value)) return noData;
+  return ramp[metric.breaks.filter((limit) => value >= limit).length];
 }
 
 export function mapSettings(search) {

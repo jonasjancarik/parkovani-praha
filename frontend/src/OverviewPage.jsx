@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useTheme } from "./Theme.jsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconArrowRight, IconSearch } from "@tabler/icons-react";
 
 import { addressStateToSearch } from "./addressState.js";
@@ -28,9 +29,6 @@ import {
   shareOf,
 } from "./overviewState.js";
 
-const SLATE = "#667386";
-// Red and slate stay reserved for permits and for permits per space, so breakdowns use other hues.
-const PARKER_COLORS = ["#114f50", "#9a684f", "#8a866c", "#b48b87", "#5d8a8b", "#c2a878", "#725d78"];
 const PERIOD_LABELS = { den: "Ve dne", noc: "V noci" };
 const TREND_HEADINGS = {
   up: "Na jedno místo připadá čím dál víc oprávnění",
@@ -38,25 +36,21 @@ const TREND_HEADINGS = {
   flat: "Na jedno místo připadá zhruba stejně oprávnění jako dřív",
 };
 
-function ratioChartOption(series, compact, reduceMotion) {
+function ratioChartOption(colors, series, compact, reduceMotion) {
   const rows = materializeMonthlyRows(series, ["permits_per_space"]);
   const values = series.map((row) => row.permits_per_space);
-  const axisText = { color: "#73736f", fontFamily: "Inter, sans-serif", fontSize: 12 };
+  const axisText = { fontFamily: "Inter, sans-serif", fontSize: 12 };
   const pointValue = (value) => (Array.isArray(value) ? value[1] : value);
   return {
     animationDuration: reduceMotion ? 0 : 650,
     grid: { left: 46, right: compact ? 14 : 64, top: 18, bottom: 34 },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#fffdf8",
-      borderColor: "#d9d4ca",
-      textStyle: { color: "#26251f", fontFamily: "Inter, sans-serif" },
       valueFormatter: (value) => formatRatio(pointValue(value)),
     },
     xAxis: {
       type: "time",
       boundaryGap: false,
-      axisLine: { lineStyle: { color: "#aaa59a" } },
       axisTick: { show: false },
       axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true },
       axisPointer: { label: { formatter: ({ value }) => formatMonth(value) } },
@@ -68,7 +62,7 @@ function ratioChartOption(series, compact, reduceMotion) {
       max: Math.ceil(Math.max(...values) * 10 + 0.5) / 10,
       interval: 0.1,
       axisLabel: { ...axisText, formatter: (value) => ratioFormat.format(value) },
-      splitLine: { lineStyle: { color: "#e5e0d7", type: "dashed" } },
+      splitLine: { lineStyle: { type: "dashed" } },
     },
     series: [{
       name: "Oprávnění na místo",
@@ -76,12 +70,12 @@ function ratioChartOption(series, compact, reduceMotion) {
       showSymbol: false,
       connectNulls: false,
       data: rows.map((row) => [row.date, row.permits_per_space]),
-      lineStyle: { color: SLATE, width: 2.4 },
-      itemStyle: { color: SLATE },
+      lineStyle: { color: colors.slate, width: 2.4 },
+      itemStyle: { color: colors.slate },
       endLabel: {
         show: !compact,
         formatter: (params) => formatRatio(pointValue(params.value)),
-        color: SLATE,
+        color: colors.slate,
         fontFamily: "Newsreader, Georgia, serif",
         fontSize: 17,
       },
@@ -119,11 +113,12 @@ function Figures({ city }) {
 }
 
 function TrendSection({ overview }) {
+  const { colors } = useTheme();
   const compact = useMediaQuery("(max-width: 760px)");
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const option = useMemo(
-    () => ratioChartOption(overview.trend.series, compact, reduceMotion),
-    [overview.trend.series, compact, reduceMotion],
+    () => ratioChartOption(colors, overview.trend.series, compact, reduceMotion),
+    [colors, overview.trend.series, compact, reduceMotion],
   );
   const { city, trend: { series, zones, spaces, share_of_spaces: share } } = overview;
   const since = formatMonthGenitive(series[0].date);
@@ -219,16 +214,12 @@ function DistrictSection({ overview }) {
 }
 
 // Labels on the lighter tiles are dark so that they stay readable.
-const LIGHT_TILES = new Set(["#b48b87", "#c2a878"]);
 
-function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
+function parkerTreemapOption(colors, period, other, colorOf, reduceMotion, compact) {
   const otherLabel = other ? PERIOD_LABELS[other.period]?.toLowerCase() : null;
   return {
     animationDurationUpdate: reduceMotion ? 0 : 700,
     tooltip: {
-      backgroundColor: "#fffdf8",
-      borderColor: "#d9d4ca",
-      textStyle: { color: "#26251f", fontFamily: "Inter, sans-serif", fontSize: 13 },
       formatter: ({ data }) => {
         // The treemap's root, hovered between the tiles, is not a group.
         if (!data?.parts) return "";
@@ -241,7 +232,7 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
           lines.push(`Patří sem ${parts.slice(0, -1).join(", ")} a ${parts.at(-1)}`);
         }
         const otherShare = other?.groups.find((group) => group.series === data.name)?.share;
-        if (otherShare != null) lines.push(`<span style="color:#74716a">${otherLabel}: ${formatPercent(otherShare)}</span>`);
+        if (otherShare != null) lines.push(`<span style="color:var(--muted)">${otherLabel}: ${formatPercent(otherShare)}</span>`);
         return lines.join("<br>");
       },
     },
@@ -255,8 +246,8 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
       nodeClick: false,
       breadcrumb: { show: false },
       sort: "desc",
-      itemStyle: { borderColor: "#f7f4ed", borderWidth: 3, gapWidth: 3 },
-      emphasis: { itemStyle: { borderColor: "#24231f" } },
+      itemStyle: { borderColor: colors.paper, borderWidth: 3, gapWidth: 3 },
+      emphasis: { itemStyle: { borderColor: colors.ink } },
       label: {
         show: true,
         position: "insideTopLeft",
@@ -276,7 +267,7 @@ function parkerTreemapOption(period, other, colorOf, reduceMotion, compact) {
         parts: group.parts,
         itemStyle: { color: colorOf(group.series) },
         label: {
-          color: LIGHT_TILES.has(colorOf(group.series)) ? "#24231f" : "#fffdf8",
+          color: colors.tileText(colorOf(group.series)),
           // The adjacent table labels small tiles at every screen size.
           show: group.share >= (compact ? 0.15 : 0.08),
         },
@@ -317,6 +308,7 @@ function ParkerSection({ parkers }) {
 }
 
 function ParkerMix({ parkers }) {
+  const { colors } = useTheme();
   const periods = useMemo(() => mergeSmallGroups(parkers), [parkers]);
   const [selected, setSelected] = useState(periods[0].period);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -324,15 +316,20 @@ function ParkerMix({ parkers }) {
   const period = periods.find((row) => row.period === selected) ?? periods[0];
   const other = periods.find((row) => row.period !== period.period);
   const names = useMemo(() => periods[0].groups.map((group) => group.series), [periods]);
+  const colorOf = useCallback(
+    (name) => colors.groups[names.indexOf(name) % colors.groups.length],
+    [colors, names],
+  );
   const option = useMemo(
     () => parkerTreemapOption(
+      colors,
       period,
       other,
-      (name) => PARKER_COLORS[names.indexOf(name) % PARKER_COLORS.length],
+      colorOf,
       reduceMotion,
       compact,
     ),
-    [period, other, names, reduceMotion, compact],
+    [colors, period, other, colorOf, reduceMotion, compact],
   );
   return (
       <div className="parker-mix">
@@ -374,7 +371,7 @@ function ParkerMix({ parkers }) {
             {names.map((name) => (
               <tr key={name}>
                 <th scope="row">
-                  <i style={{ background: PARKER_COLORS[names.indexOf(name) % PARKER_COLORS.length] }} aria-hidden="true" />
+                  <i style={{ background: colorOf(name) }} aria-hidden="true" />
                   {name}
                 </th>
                 {periods.map((row) => (

@@ -1,3 +1,4 @@
+import { useTheme } from "./Theme.jsx";
 import { useEffect, useMemo, useState } from "react";
 import {
   IconAdjustmentsHorizontal,
@@ -54,9 +55,6 @@ import {
 import { districtLocative } from "./overviewState.js";
 import { Masthead } from "./Masthead.jsx";
 
-const RED = "#e33b32";
-const TEAL = "#114f50";
-const SLATE = "#667386";
 // Height of `.time-chart` in styles.css at widths where the lines carry their own labels.
 const TIME_CHART_HEIGHT = 460;
 const CHART_BOTTOM = 42;
@@ -141,6 +139,7 @@ function endLabelShifts(rows, axisMax, plotHeight, keys) {
 }
 
 function lineChartOption(
+  colors,
   series,
   compact = false,
   reduceMotion = false,
@@ -148,7 +147,7 @@ function lineChartOption(
   showTrend = false,
 ) {
   const pressureOnly = metric === "pressure";
-  const axisText = { color: "#73736f", fontFamily: "Inter, sans-serif", fontSize: 12 };
+  const axisText = { fontFamily: "Inter, sans-serif", fontSize: 12 };
   const pointValue = (value) => Array.isArray(value) ? value[1] : value;
   const chartRows = materializeMonthlyRows(
     series,
@@ -171,12 +170,11 @@ function lineChartOption(
   const timeAxis = {
     type: "time",
     boundaryGap: false,
-    axisLine: { lineStyle: { color: "#aaa59a" } },
     axisTick: { show: false },
     axisLabel: { ...axisText, formatter: "{yyyy}", hideOverlap: true },
     axisPointer: { label: { formatter: ({ value }) => formatMonth(value) } },
   };
-  const splitLine = { lineStyle: { color: "#e5e0d7", type: "dashed" } };
+  const splitLine = { lineStyle: { type: "dashed" } };
   const countAxis = {
     type: "value",
     min: 0,
@@ -225,15 +223,15 @@ function lineChartOption(
       ...common,
       name: "Parkovací oprávnění",
       data: chartRows.map((row) => [row.date, row.permits]),
-      endLabel: { ...common.endLabel, color: RED, offset: [0, labelShift.permits] },
-      lineStyle: lineStyle("#ed827b", RED, 2.4),
+      endLabel: { ...common.endLabel, color: colors.red, offset: [0, labelShift.permits] },
+      lineStyle: lineStyle(colors.dark ? "#c66660" : "#ed827b", colors.red, 2.4),
     },
     {
       ...common,
       name: "Parkovací místa",
       data: chartRows.map((row) => [row.date, row.spaces]),
-      endLabel: { ...common.endLabel, color: TEAL, offset: [0, labelShift.spaces] },
-      lineStyle: lineStyle("#799b98", TEAL, 2.4),
+      endLabel: { ...common.endLabel, color: colors.teal, offset: [0, labelShift.spaces] },
+      lineStyle: lineStyle(colors.dark ? "#519d94" : "#799b98", colors.teal, 2.4),
     },
   ];
   const ratioSeries = [{
@@ -242,10 +240,10 @@ function lineChartOption(
     data: chartRows.map((row) => [row.date, row.permits_per_space]),
     endLabel: {
       ...common.endLabel,
-      color: SLATE,
+      color: colors.slate,
       formatter: (params) => `${params.seriesName}\n${formatRatio(pointValue(params.value))}`,
     },
-    lineStyle: lineStyle("#aeb6c0", SLATE, 2.2),
+    lineStyle: lineStyle(colors.dark ? "#7689a4" : "#aeb6c0", colors.slate, 2.2),
   }];
   if (showTrend) {
     const average = (name, key, color, base) => ({
@@ -256,10 +254,10 @@ function lineChartOption(
       lineStyle: { color, width: 2.4, type: "dashed" },
     });
     countSeries.push(
-      average("Parkovací oprávnění", "permits", RED, common),
-      average("Parkovací místa", "spaces", TEAL, common),
+      average("Parkovací oprávnění", "permits", colors.red, common),
+      average("Parkovací místa", "spaces", colors.teal, common),
     );
-    ratioSeries.push(average("Oprávnění na místo", "permits_per_space", SLATE, ratioCommon));
+    ratioSeries.push(average("Oprávnění na místo", "permits_per_space", colors.slate, ratioCommon));
   }
 
   const legendLabels = {
@@ -269,7 +267,7 @@ function lineChartOption(
   };
   return {
     animationDuration: reduceMotion ? 0 : 650,
-    color: pressureOnly ? [SLATE] : [RED, TEAL, SLATE],
+    color: pressureOnly ? [colors.slate] : [colors.red, colors.teal, colors.slate],
     grid: pressureOnly
       ? [{ ...sides, top, bottom: CHART_BOTTOM }]
       : [
@@ -285,14 +283,11 @@ function lineChartOption(
           itemHeight: 2,
           data: Object.keys(legendLabels).slice(pressureOnly ? 2 : 0),
           formatter: (name) => legendLabels[name] ?? name,
-          textStyle: { color: "#4f4c45", fontFamily: "Inter, sans-serif", fontSize: 11 },
+          textStyle: { fontFamily: "Inter, sans-serif", fontSize: 11 },
         }
       : { show: false },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#fffdf8",
-      borderColor: "#d9d4ca",
-      textStyle: { color: "#26251f", fontFamily: "Inter, sans-serif" },
       // Both panels report into one list: counts first, then the ratio.
       formatter: (items) => {
         const rows = [...items].sort((first, second) => first.seriesIndex - second.seriesIndex);
@@ -379,6 +374,7 @@ function DistrictTable({ districts, month, citywide }) {
 }
 
 function ChartView({ payload, metric, onMetric }) {
+  const { colors } = useTheme();
   const compactChart = useMediaQuery("(max-width: 1100px)");
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [trendRequested, setTrendRequested] = useState(false);
@@ -394,8 +390,8 @@ function ChartView({ payload, metric, onMetric }) {
   const showTrend = trendRequested && trendAvailable;
 
   const lineOption = useMemo(
-    () => lineChartOption(payload.series, compactChart, reduceMotion, metric, showTrend),
-    [payload.series, compactChart, reduceMotion, metric, showTrend],
+    () => lineChartOption(colors, payload.series, compactChart, reduceMotion, metric, showTrend),
+    [colors, payload.series, compactChart, reduceMotion, metric, showTrend],
   );
 
   return (

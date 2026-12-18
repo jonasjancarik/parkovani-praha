@@ -1,3 +1,4 @@
+import { useTheme } from "./Theme.jsx";
 import { useEffect, useRef, useState } from "react";
 import { IconArrowLeft, IconX } from "@tabler/icons-react";
 import L from "leaflet";
@@ -7,9 +8,8 @@ import { formatNumber, formatRatio, ZONE_LABELS } from "./format.js";
 import { useJson } from "./hooks.js";
 import "./parkingMap.css";
 
-const COLORS = { RES: "#2666ac", MIX: "#81499e", VIS: "#c66512", OST: "#536653" };
-
 function SectionMap({ area, section, onSelect }) {
+  const { colors } = useTheme();
   const ref = useRef(null);
   useEffect(() => {
     const map = L.map(ref.current, { scrollWheelZoom: false, maxZoom: 19 });
@@ -18,7 +18,7 @@ function SectionMap({ area, section, onSelect }) {
     if (area?.boundary) {
       L.geoJSON(area.boundary, {
         interactive: false,
-        style: { color: "#114f50", weight: 2, fillOpacity: 0.06, dashArray: "6 4" },
+        style: { color: colors.teal, weight: 2, fillOpacity: 0.06, dashArray: "6 4" },
       }).addTo(layers);
     }
     let focus;
@@ -27,8 +27,8 @@ function SectionMap({ area, section, onSelect }) {
       const active = section?.code === zone.code;
       const layer = L.geoJSON(zone.geometry, {
         style: {
-          color: active ? "#24231f" : COLORS[zone.zone_type] ?? COLORS.OST,
-          weight: active ? 3 : 1.5, fillColor: COLORS[zone.zone_type] ?? COLORS.OST,
+          color: active ? colors.ink : colors.sections[zone.zone_type] ?? colors.sections.OST,
+          weight: active ? 3 : 1.5, fillColor: colors.sections[zone.zone_type] ?? colors.sections.OST,
           fillOpacity: active ? 0.6 : 0.5,
         },
       }).addTo(layers);
@@ -48,11 +48,12 @@ function SectionMap({ area, section, onSelect }) {
     const observer = new ResizeObserver(fit);
     observer.observe(ref.current);
     return () => { observer.disconnect(); map.remove(); };
-  }, [area, section, onSelect]);
+  }, [area, section, onSelect, colors]);
   return <div ref={ref} className="zone-map detail-map" aria-label="Mapa parkovacích úseků" />;
 }
 
 export function ParkingMapDialog({ target, onClose }) {
+  const { colors } = useTheme();
   const dialog = useRef(null);
   const [section, setSection] = useState(target.section ?? null);
   const params = new URLSearchParams(target.query);
@@ -101,7 +102,7 @@ export function ParkingMapDialog({ target, onClose }) {
             </dl>
             {area && !section ? (
               <div className="map-key">
-                {Object.entries(COLORS).filter(([key]) => kinds.has(key)).map(([key, color]) => (
+                {Object.entries(colors.sections).filter(([key]) => kinds.has(key)).map(([key, color]) => (
                   <span key={key}><i style={{ background: color }} />{ZONE_LABELS[key]}</span>
                 ))}
                 <label>Úsek

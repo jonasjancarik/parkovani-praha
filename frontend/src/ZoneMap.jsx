@@ -1,3 +1,4 @@
+import { useTheme } from "./Theme.jsx";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -5,8 +6,6 @@ import "leaflet/dist/leaflet.css";
 import { formatDistance, formatNumber } from "./format.js";
 
 const PRAGUE_CENTER = [50.0755, 14.4378];
-const INK = "#24231f";
-const TEAL = "#114f50";
 
 export function addStreetTiles(map) {
   map.attributionControl.setPrefix(false);
@@ -16,19 +15,21 @@ export function addStreetTiles(map) {
   }).addTo(map);
 }
 
-function zoneStyle(feature) {
+function zoneStyle(feature, colors) {
   const isReference = feature.properties.is_reference;
   return {
-    color: isReference ? INK : TEAL,
+    color: isReference ? colors.ink : colors.teal,
     weight: isReference ? 2.5 : 1,
-    fillColor: TEAL,
+    fillColor: colors.teal,
     fillOpacity: isReference ? 0.34 : 0.16,
   };
 }
 
 export function ZoneMap({ point, radius, geometry, zones, bounds, onPick }) {
+  const { colors } = useTheme();
   const elementRef = useRef(null);
   const mapRef = useRef(null);
+  const lastView = useRef(null);
   const layersRef = useRef(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
@@ -65,7 +66,7 @@ export function ZoneMap({ point, radius, geometry, zones, bounds, onPick }) {
     const center = [point.lat, point.lon];
     const circle = L.circle(center, {
       radius,
-      color: INK,
+      color: colors.ink,
       weight: 1.5,
       dashArray: "5 5",
       fill: false,
@@ -74,7 +75,7 @@ export function ZoneMap({ point, radius, geometry, zones, bounds, onPick }) {
     if (geometry) {
       const zoneByCode = new Map((zones ?? []).map((zone) => [zone.code, zone]));
       L.geoJSON(geometry, {
-        style: zoneStyle,
+        style: (feature) => zoneStyle(feature, colors),
         onEachFeature: (feature, layer) => {
           const zone = zoneByCode.get(feature.properties.code);
           const details = zone
@@ -86,14 +87,18 @@ export function ZoneMap({ point, radius, geometry, zones, bounds, onPick }) {
     }
     L.circleMarker(center, {
       radius: 6,
-      color: "#fffdf8",
+      color: colors.paper,
       weight: 2,
-      fillColor: INK,
+      fillColor: colors.ink,
       fillOpacity: 1,
       interactive: false,
     }).addTo(layers);
-    map.fitBounds(circle.getBounds(), { padding: [24, 24] });
-  }, [point, radius, geometry, zones]);
+    const view = lastView.current;
+    if (view?.map !== map || view.point !== point || view.radius !== radius) {
+      map.fitBounds(circle.getBounds(), { padding: [24, 24] });
+      lastView.current = { map, point, radius };
+    }
+  }, [point, radius, geometry, zones, colors]);
 
   return (
     <div

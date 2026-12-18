@@ -1,14 +1,16 @@
+import { useTheme } from "./Theme.jsx";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { addStreetTiles } from "./ZoneMap.jsx";
 import { queryFor } from "./explorerState.js";
 import { formatMonth } from "./chartData.js";
-import { COLORS, MAP_METRICS, NO_DATA, metricColor } from "./mapMetrics.js";
+import { MAP_METRICS, mapPalette, metricColor } from "./mapMetrics.js";
 import { useJson } from "./hooks.js";
 
 const MODES = { localities: "Lokality (ZSJ)", sections: "Parkovací úseky" };
 
 function PlaceLayer({ shapes, choices, selected, onSelect, sections, values, metricKey }) {
+  const { colors } = useTheme();
   const container = useRef(null);
   const mapRef = useRef(null);
   const layers = useRef(new Map());
@@ -52,16 +54,17 @@ function PlaceLayer({ shapes, choices, selected, onSelect, sections, values, met
       const active = selected.includes(code);
       const metric = MAP_METRICS[metricKey];
       const value = values?.[code]?.[metricKey];
-      const fill = metric.breaks ? metricColor(metric, value) : null;
+      const fill = metric.breaks ? metricColor(metric, value, colors.dark) : null;
       const label = layer.getTooltip().getContent();
       const name = choices.get(code);
       const place = (sections ? [code, name] : [name, code]).filter(Boolean).join(" · ");
       label.textContent = metric.breaks
         ? place + " · " + metric.label + ": " + (value == null ? "Bez dat" : metric.format(value))
         : place;
+      const outline = colors.dark ? "#aaa998" : "#726950";
       layer.setStyle({
-        color: active ? "#241910" : fill && sections ? fill : "#726950",
-        fillColor: fill ?? (active ? "#114f50" : "#726950"),
+        color: active ? colors.ink : fill && sections ? fill : outline,
+        fillColor: fill ?? (active ? colors.teal : outline),
         weight: active ? 3 : sections ? 1.8 : 1,
         fillOpacity: fill ? 0.8 : active ? 0.55 : sections ? 0.32 : 0.12,
       });
@@ -78,12 +81,14 @@ function PlaceLayer({ shapes, choices, selected, onSelect, sections, values, met
       map.fitBounds(target, { padding: [20, 20], maxZoom: sections ? 18 : 16, animate: false });
     }
     lastScope.current = scope;
-  }, [scope, selected, choices, sections, shapes, values, metricKey]);
+  }, [scope, selected, choices, sections, shapes, values, metricKey, colors]);
 
   return <div ref={container} className="zone-map explorer-map" aria-label="Mapa pro výběr území" />;
 }
 
 export function ExplorerMap({ choices, filters, onChange, settings, onSettings }) {
+  const { colors } = useTheme();
+  const palette = mapPalette(colors.dark);
   const { layer: mode, metric: metricKey } = settings;
   const metric = MAP_METRICS[metricKey];
   const query = queryFor({ ...filters, sections: [], localities: [] });
@@ -117,10 +122,10 @@ export function ExplorerMap({ choices, filters, onChange, settings, onSettings }
           : <>
             <strong>{formatMonth(data.date)}</strong>
             <div className="map-ramp">
-              {COLORS.map((color) => <i key={color} style={{ background: color }} />)}
+              {palette.ramp.map((color) => <i key={color} style={{ background: color }} />)}
               {metric.breaks.map((limit, index) => <span key={limit} style={{ left: (index + 1) * 20 + "%" }}>{metric.format(limit)}</span>)}
             </div>
-            <span><i style={{ background: NO_DATA }} />Bez dat</span>
+            <span><i style={{ background: palette.noData }} />Bez dat</span>
           </>}
       </div>}
       {metricKey === "unpaid" && <p>Podíl aut bez platného oprávnění ze všech zaparkovaných aut.</p>}
