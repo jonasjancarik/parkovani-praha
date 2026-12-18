@@ -176,3 +176,13 @@ def test_explicit_district_comparison_is_not_limited_to_the_citywide_top_five():
     selected = build_explorer_payload(frame, ExplorerFilters(districts=codes[:6]))
     assert [row["district"] for row in selected["districts"]] == list(reversed(codes[:6]))
     assert selected["summary"]["spaces"] == 600
+
+
+def test_geographic_filters_intersect_and_preserve_leading_zeros():
+    data = sample_data().assign(kod_zsj="001234")
+    selected = ExplorerFilters(localities=("001234",), sections=("P2-A", "P1-A"), districts=("P02",))
+    result = build_explorer_payload(data, selected)
+    assert [row["spaces"] for row in result["series"]] == [100]
+    assert result["filters"]["localities"] == ["001234"]
+    assert build_explorer_payload(data, ExplorerFilters(localities=("1234",)))["series"] == []
+    assert build_explorer_payload(data, ExplorerFilters(sections=("P1-A",)))["series"][-1]["permits"] == 130

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   IconCalendar,
   IconChevronDown,
@@ -10,7 +10,19 @@ import { formatMonth, monthsBetween } from "./chartData.js";
 import { monthEnd, monthStart } from "./explorerState.js";
 
 
-export function MultiSelect({ label, values, selected, onChange, display }) {
+const normalize = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+export function MultiSelect({ label, values, selected, onChange, display, searchLabel, option = display }) {
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const all = !selected.length || (!searchLabel && selected.length === values.length);
+  const results = useMemo(() => {
+    if (!searchLabel) return values;
+    if (!open) return [];
+    const query = normalize(search);
+    return [...new Set([...selected, ...values])].filter((value) =>
+      normalize(option(value)).includes(query));
+  }, [open, values, selected, search, searchLabel, option]);
   const menuRef = useRef(null);
   const selectedValues = useMemo(() => new Set(selected), [selected]);
 
@@ -44,31 +56,37 @@ export function MultiSelect({ label, values, selected, onChange, display }) {
   return (
     <div className="filter-control">
       <span className="filter-label">{label}</span>
-      <details className="multi-select" ref={menuRef}>
-        <summary aria-label={`${label}: ${selected.length && selected.length < values.length ? selected.map((value) => display?.(value) ?? value).join(", ") : "Všechny"}`}>
+      <details className="multi-select" ref={menuRef} onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+        setSearch("");
+      }}>
+        <summary aria-label={`${label}: ${!all ? selected.map((value) => display?.(value) ?? value).join(", ") : "Všechny"}`}>
           <span className="selection-chips">
-            {selected.length === 0 || selected.length === values.length ? (
+            {all ? (
               <span className="selection-placeholder">Všechny</span>
             ) : selected.slice(0, 1).map((value) => (
               <span className="chip" key={value}>{display?.(value) ?? value}</span>
             ))}
-            {selected.length > 1 && selected.length < values.length ? <span className="chip-overflow">+{selected.length - 1}</span> : null}
+            {selected.length > 1 && !all ? <span className="chip-overflow">+{selected.length - 1}</span> : null}
           </span>
           <IconChevronDown size={16} stroke={1.8} aria-hidden="true" />
         </summary>
-        <div className="select-menu">
+        <div className={searchLabel ? "select-menu place-menu" : "select-menu"}>
+          {searchLabel && <input type="search" aria-label={searchLabel} placeholder={searchLabel}
+            value={search} onChange={(event) => setSearch(event.target.value)} />}
           <div className="select-menu-actions">
-            <button type="button" onClick={() => onChange(values)}>Vybrat vše</button>
+            {!searchLabel && <button type="button" onClick={() => onChange(values)}>Vybrat vše</button>}
             <button type="button" onClick={() => onChange([])}>Zrušit výběr</button>
           </div>
-          {values.map((value) => (
+          {searchLabel && !results.length && <p>Výběru nic neodpovídá.</p>}
+          {results.map((value) => (
             <label key={value}>
               <input
                 type="checkbox"
                 checked={selectedValues.has(value)}
                 onChange={() => toggle(value)}
               />
-              <span>{display?.(value) ?? value}</span>
+              <span>{option?.(value) ?? value}</span>
             </label>
           ))}
         </div>

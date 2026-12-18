@@ -141,9 +141,9 @@ h1, h2, p { margin-top: 0; }
   min-width: 0;
   min-height: 92px;
   display: grid;
-  grid-template-columns: minmax(190px, .85fr) minmax(200px, 1fr) minmax(160px, .8fr) minmax(170px, .9fr) minmax(170px, .8fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  gap: 22px;
+  gap: 12px 20px;
   padding: 15px 20px 15px 0;
   border-bottom: 1px solid var(--rule);
 }
@@ -582,11 +582,14 @@ td, th { text-align: right; padding: 4px 7px; white-space: nowrap; }
 
 @media (max-width: 1365px) {
   .sticky-toolbar { position: static; grid-template-columns: 1fr; }
-  .filter-bar { padding-right: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-bar { padding-right: 0; }
   .toolbar-utility { justify-content: flex-end; border-left: 0; padding: 12px 0; }
   .toolbar-actions { width: auto; justify-items: end; }
 }
 
+@media (max-width: 1000px) {
+  .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1100px) {
   .app-shell { padding-inline: 24px; }
   .workspace-grid { grid-template-columns: 1fr 250px; }
@@ -660,4 +663,26 @@ td, th { text-align: right; padding: 4px 7px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+.place-menu { width: min(300px, calc(100vw - 48px)); font-size: 12px; }
+@media (min-width: 761px) and (max-width: 1365px) {
+  .filter-control:nth-child(4) .place-menu { left: auto; right: 0; }
+}
+.place-menu input[type="search"] {
+  width: 100%; padding: 9px; font: inherit; border: 1px solid var(--rule);
+  border-radius: 4px; background: #fffdf8; position: sticky; top: 0;
+}
+.place-menu input[type="checkbox"] { accent-color: var(--teal); }
+.place-menu label { cursor: pointer; }
+.map-selection { padding: 22px 0; }
+.map-selection p { margin: 12px 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.explorer-map { isolation: isolate; cursor: grab; }
+.map-picked { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.map-picked button {
+  background: transparent; color: var(--teal); border: 1px solid var(--teal);
+  padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;
+}
+@media (min-width: 1366px) {
+  .filter-bar .date-control { grid-column: span 2; }
 }

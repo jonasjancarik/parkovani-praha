@@ -112,6 +112,11 @@ def test_map_respects_the_chart_selection_and_missing_section_shapes(monkeypatch
     assert (result["spaces"], result["permits"]) == (55, 40)
     assert result["sections"][0]["geometry"]["type"] == "Polygon"
     assert result["sections"][1]["geometry"] is None
+    assert api.locality_map("001234", section=["B"], zsj=["001234"], **selection)["spaces"] == 5
+    with pytest.raises(HTTPException):
+        api.locality_map("001234", zsj=["000000"], **selection)
+    places = api.place_options.__wrapped__(None, date(2026, 1, 31), ("RES",))
+    assert sorted(places) == [["P01", "001234", "Test", "A"], ["P02", "001234", "Test", "D"]]
     assert api.locality_map("001234", same_zones=True, **selection)["spaces"] == 50
     assert api.locality_map("001234", at=date(2026, 1, 31), **selection)["spaces"] == 50
     with pytest.raises(HTTPException) as exc:

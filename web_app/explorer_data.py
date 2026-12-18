@@ -27,6 +27,8 @@ class ExplorerFilters:
     # Keep only zones with parking spaces in every month of the period, so that
     # newly added or removed zones do not show up as changes over time.
     same_zones: bool = False
+    localities: tuple[str, ...] = ()
+    sections: tuple[str, ...] = ()
 
 
 def _string_values(values: Iterable[str] | None) -> tuple[str, ...]:
@@ -56,6 +58,10 @@ def _filter_rows(
         mask &= df["date"] <= pd.Timestamp(filters.end)
     if filters.districts:
         mask &= df["mestska_cast"].isin(filters.districts)
+    if filters.localities:
+        mask &= df["kod_zsj"].isin(filters.localities)
+    if filters.sections:
+        mask &= df["kod_useku"].isin(filters.sections)
     if filters.zone_types:
         mask &= df["typ_zony"].isin(filters.zone_types)
     if filters.same_zones:
@@ -192,7 +198,7 @@ def build_explorer_payload(
         districts["POP_CELKEM"] / districts["parkovacich_mist_v_zps"]
     )
     districts = districts.sort_values("opravneni_na_misto", ascending=False)
-    if not filters.districts:
+    if not (filters.districts or filters.localities or filters.sections):
         districts = districts.head(district_limit)
 
     first = series.iloc[0]
@@ -258,6 +264,8 @@ def filters_to_dict(filters: ExplorerFilters, options: dict) -> dict:
         "end": (filters.end.isoformat() if filters.end else options["max_date"]),
         "cast_dne": list(filters.cast_dne),
         "districts": list(filters.districts),
+        "localities": list(filters.localities),
+        "sections": list(filters.sections),
         "zone_types": list(filters.zone_types),
         "same_zones": filters.same_zones,
     }
@@ -270,12 +278,16 @@ def make_filters(
     districts: list[str] | None,
     zone_types: list[str] | None,
     same_zones: bool = False,
+    localities: list[str] | None = None,
+    sections: list[str] | None = None,
 ) -> ExplorerFilters:
     return ExplorerFilters(
         start=start,
         end=end,
         cast_dne=_string_values(cast_dne),
         districts=_string_values(districts),
+        localities=_string_values(localities),
+        sections=_string_values(sections),
         zone_types=_string_values(zone_types) or DEFAULT_ZONE_TYPES,
         same_zones=same_zones,
     )

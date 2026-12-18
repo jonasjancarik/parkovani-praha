@@ -5,6 +5,7 @@ import sys
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Response
@@ -25,6 +26,7 @@ from address_report import (  # noqa: E402
     search_address,
 )
 from city_overview import build_city_overview  # noqa: E402
+from config import ZONES_SNAPSHOT_PATH  # noqa: E402
 from data import last_download_date, load_parking_data  # noqa: E402
 from explorer_analytics import build_overview_analytics  # noqa: E402
 from explorer_data import (  # noqa: E402
@@ -65,10 +67,22 @@ def health(response: Response) -> dict[str, str | int]:
         return {"status": "error", "detail": "parking data are unavailable"}
 
 
+@lru_cache(maxsize=8)
+def place_options(start, end, zone_types):
+    # Keep neighbouring choices available when narrowing the geographic selection.
+    columns = ["mestska_cast", "kod_zsj", "naz_zsj", "kod_useku"]
+    data = parking_data()
+    filters = make_filters(start, end, None, None, list(zone_types))
+    rows = _filter_rows(data[columns + ["date", "typ_zony"]], filters)
+    places = rows[columns].dropna(subset=["kod_useku"]).drop_duplicates().fillna("")
+    return places.values.tolist()
+
+
 @lru_cache(maxsize=16)
 def explorer_payload(filters) -> dict:
     data = parking_data()
     payload = build_explorer_payload(data, filters)
+    payload["options"]["places"] = place_options(filters.start, filters.end, filters.zone_types)
     payload["analytics"] = build_overview_analytics(data, filters)
     return payload
 
@@ -81,8 +95,10 @@ def explorer(
     district: list[str] | None = Query(default=None),
     zone_type: list[str] | None = Query(default=None),
     same_zones: bool = False,
+    zsj: Annotated[list[str] | None, Query()] = None,
+    section: Annotated[list[str] | None, Query()] = None,
 ) -> dict:
-    filters = make_filters(start, end, cast_dne, district, zone_type, same_zones)
+    filters = make_filters(start, end, cast_dne, district, zone_type, same_zones, zsj, section)
     return explorer_payload(filters)
 
 
@@ -106,6 +122,18 @@ def locality_shapes() -> dict:
     return json.loads((WEB_APP_DIR / "assets" / "zsj.json").read_text(encoding="utf-8"))
 
 
+@app.get("/api/explorer/map/localities")
+def map_localities() -> dict:
+    return locality_shapes()
+
+
+@app.get("/api/explorer/map/sections")
+@lru_cache(maxsize=1)
+def map_sections() -> dict:
+    features = json.loads(ZONES_SNAPSHOT_PATH.read_text(encoding="utf-8"))["features"]
+    return {feature["properties"]["CODE"]: feature["geometry"] for feature in features}
+
+
 @app.get("/api/localities/{code}")
 def locality_map(
     code: str,
@@ -115,11 +143,13 @@ def locality_map(
     district: list[str] | None = Query(default=None),
     zone_type: list[str] | None = Query(default=None),
     same_zones: bool = False,
+    zsj: Annotated[list[str] | None, Query()] = None,
+    section: Annotated[list[str] | None, Query()] = None,
 ) -> dict:
     boundary = locality_shapes().get(code)
     if boundary is None:
         raise HTTPException(status_code=404, detail="Unknown locality")
-    filters = make_filters(start, end, None, district, zone_type, same_zones)
+    filters = make_filters(start, end, None, district, zone_type, same_zones, zsj, section)
     data = parking_data()
     # Membership in a stable cohort depends on the whole selection, before zooming in.
     if same_zones:

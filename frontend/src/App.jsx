@@ -5,6 +5,7 @@ import {
   IconDownload,
   IconInfoCircle,
 } from "@tabler/icons-react";
+import { ExplorerMap } from "./ExplorerMap.jsx";
 import { EChart } from "./EChart.jsx";
 import { AnalyticsSections } from "./AnalyticsSections.jsx";
 import {
@@ -28,6 +29,8 @@ import {
   NoResultsState,
 } from "./ExplorerStates.jsx";
 import {
+  changeSelection,
+  placeChoices,
   defaultFiltersFor,
   initialStateFromSearch,
   minimumFromSearch,
@@ -435,7 +438,7 @@ function ChartView({ payload, metric, onMetric }) {
             : "Vývoj počtu parkovacích oprávnění a parkovacích míst v čase, pod ním počet oprávnění na jedno místo"}
         />
       </section>
-      <DistrictTable districts={payload.districts} citywide={!payload.filters.districts.length} month={formatMonth(payload.summary?.latest_date)} />
+      <DistrictTable districts={payload.districts} citywide={!payload.filters.districts.length && !payload.filters.localities.length && !payload.filters.sections.length} month={formatMonth(payload.summary?.latest_date)} />
     </>
   );
 }
@@ -481,7 +484,7 @@ function TableView({ payload }) {
   );
 }
 
-function InsightPanel({ payload, filters }) {
+function InsightPanel({ payload, filters, choices }) {
   const summary = payload.summary;
   const districtText = filters.districts.length
     ? filters.districts.map(districtName).join(", ")
@@ -491,7 +494,9 @@ function InsightPanel({ payload, filters }) {
     <aside className="insight-panel">
       <section>
         <h2>Aktuální výběr</h2>
-        <p>{districtText}</p>
+        {(filters.districts.length > 0 || !(filters.localities.length || filters.sections.length)) && <p>{districtText}</p>}
+        {filters.localities.length > 0 && <p>ZSJ: {filters.localities.map((code) => choices.localities.get(code) ?? code).join(", ")}</p>}
+        {filters.sections.length > 0 && <p>Úseky: {filters.sections.join(", ")}</p>}
         <p>Zaparkovaná auta: {filters.castDne.map((value) => TIME_LABELS[value] ?? value).join(", ") || "všechna měření"}</p>
         <p>Typy zón: {filters.zoneTypes.map((value) => ZONE_LABELS[value] ?? value).join(", ") || "všechny"}</p>
         {filters.sameZones ? <p>Jen úseky s parkovacími místy v každém dostupném měsíci</p> : null}
@@ -557,6 +562,9 @@ export function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { payload, error, loading } = request;
   const [filters, setFilters] = useState(initialState.filters);
+  const places = payload?.options.places;
+  const choices = useMemo(() => placeChoices(places ?? [], filters.districts, filters.localities),
+    [places, filters.districts, filters.localities]);
   const explorerQuery = useMemo(() => queryFor(filters), [filters]);
   const effectiveFilters = payload
     ? {
@@ -572,6 +580,7 @@ export function App() {
     || Boolean(filters.start)
     || Boolean(filters.end)
     || filters.districts.length > 0
+    || filters.localities.length > 0 || filters.sections.length > 0
     || !sameSelection(filters.castDne, defaultFilters.castDne)
     || !sameSelection(filters.zoneTypes, defaultFilters.zoneTypes)
     || filters.sameZones
@@ -590,7 +599,16 @@ export function App() {
         return response.json();
       })
       .then((nextPayload) => {
-        setRequest({ payload: nextPayload, query: explorerQuery, error: "", loading: false });
+        setRequest((previous) => {
+          // Geographic selections do not change the catalogue. Keep Leaflet layers intact.
+          const prior = previous.payload;
+          const sameScope = prior && prior.filters.start === nextPayload.filters.start
+            && prior.filters.end === nextPayload.filters.end
+            && sameSelection(prior.filters.zone_types, nextPayload.filters.zone_types);
+          const options = sameScope
+            ? { ...nextPayload.options, places: prior.options.places } : nextPayload.options;
+          return { payload: { ...nextPayload, options }, query: explorerQuery, error: "", loading: false };
+        });
       })
       .catch((reason) => {
         if (reason.name !== "AbortError") {
@@ -609,7 +627,7 @@ export function App() {
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
   }, [filters, metric, view, socialAsResidents, minSpaces]);
 
-  const setFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }));
+  const setFilter = (name, value) => setFilters((current) => changeSelection(current, name, value, places));
   const setStart = (value) => setFilters((current) => ({
     ...current,
     start: value,
@@ -641,7 +659,7 @@ export function App() {
   const handleTabKeyDown = (event) => {
     if (!event.key.startsWith("Arrow")) return;
     event.preventDefault();
-    const views = ["charts", "table"];
+    const views = ["charts", "table", "map"];
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
     const index = (views.indexOf(view) + step + views.length) % views.length;
     const nextView = views[index];
@@ -662,6 +680,7 @@ export function App() {
           <div className="view-tabs" role="tablist" aria-label="Zobrazení dat" onKeyDown={handleTabKeyDown}>
             <button id="view-tab-charts" aria-controls="view-panel" tabIndex={view === "charts" ? 0 : -1} type="button" className={view === "charts" ? "active" : ""} onClick={() => setView("charts")} role="tab" aria-selected={view === "charts"}>Grafy</button>
             <button id="view-tab-table" aria-controls="view-panel" tabIndex={view === "table" ? 0 : -1} type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")} role="tab" aria-selected={view === "table"}>Tabulka</button>
+            <button id="view-tab-map" aria-controls="view-panel" tabIndex={view === "map" ? 0 : -1} type="button" className={view === "map" ? "active" : ""} onClick={() => setView("map")} role="tab" aria-selected={view === "map"}>Mapa</button>
           </div>
         </section>
 
@@ -690,6 +709,15 @@ export function App() {
               />
               <MultiSelect label="Doba měření" values={payload.options.cast_dne} selected={filters.castDne} onChange={(values) => setFilter("castDne", values)} display={(value) => TIME_LABELS[value] ?? value} />
               <MultiSelect label="Městské části" display={districtName} values={payload.options.districts} selected={filters.districts} onChange={(values) => setFilter("districts", values)} />
+              <MultiSelect label="Lokality (ZSJ)" searchLabel="Hledat název nebo kód ZSJ"
+                values={[...choices.localities.keys()]} selected={filters.localities}
+                display={(code) => choices.localities.get(code) ?? code}
+                option={(code) => [choices.localities.get(code), code].filter(Boolean).join(" · ")}
+                onChange={(values) => setFilter("localities", values)} />
+              <MultiSelect label="Parkovací úseky" searchLabel="Hledat kód úseku nebo lokalitu"
+                values={[...choices.sections.keys()]} selected={filters.sections}
+                option={(code) => [code, choices.sections.get(code)].filter(Boolean).join(" · ")}
+                onChange={(values) => setFilter("sections", values)} />
               <MultiSelect label="Typ zóny" values={payload.options.zone_types} selected={filters.zoneTypes} onChange={(values) => setFilter("zoneTypes", values)} display={(value) => ZONE_LABELS[value] ?? value} />
               <SameZonesToggle checked={filters.sameZones} onChange={(value) => setFilter("sameZones", value)} />
             </section>
@@ -717,11 +745,12 @@ export function App() {
             {error ? <ErrorState hasData={hasResults} onRetry={() => setRetryToken((value) => value + 1)} /> : null}
             {hasResults && payload.coverage?.permits_available === false ? <CoverageNotice /> : null}
             {payload && !hasResults ? <NoResultsState onReset={resetFilters} /> : null}
+            {payload && view === "map" && <ExplorerMap choices={choices} filters={filters} onChange={setFilter} />}
             {hasResults && view === "charts" ? <ChartView payload={payload} metric={metric} onMetric={setMetric} /> : null}
             {hasResults && view === "table" ? <TableView payload={payload} /> : null}
             </div>
           </div>
-          {payload ? <InsightPanel payload={payload} filters={effectiveFilters} /> : <aside className="insight-panel" />}
+          {payload ? <InsightPanel choices={choices} payload={payload} filters={effectiveFilters} /> : <aside className="insight-panel" />}
         </div>
         {hasResults && view === "charts" ? <AnalyticsSections query={request.query} minSpaces={minSpaces} onMinimum={setMinSpaces} analytics={payload.analytics} socialAsResidents={socialAsResidents} onSocialAsResidents={setSocialAsResidents} /> : null}
       </main>

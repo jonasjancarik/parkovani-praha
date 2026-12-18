@@ -11,7 +11,7 @@ When implementing from a selected generated mock, treat that image as the source
 - Keep Czech copy concise. Put figures directly below the homepage title and the data date in the masthead. Retain explanations where they change how a reader interprets the figures or chooses a filter.
 
 - `../docs/design/data-explorer-target.png` set the visual language (type, paper, colours, rules). The layout has since moved away from it on purpose; the decisions below win where they differ from the image.
-- The main analytical surface is the chart-first explorer, named `Vývoj a srovnání` in the navigation, with `Grafy` and `Tabulka` as peer views. `Mapa` stays hidden until there is a real map; do not bring back a placeholder tab.
+- The main analytical surface is the chart-first explorer, named `Vývoj a srovnání` in the navigation, with `Grafy`, `Tabulka` and `Mapa` as peer views. Keep multi-select district, ZSJ and section filters shared across all three views, including selections made on the map.
 - The city overview (`src/OverviewPage.jsx`) is the homepage, reached through the site name rather than its own navigation item: a few ready answers about the whole city with no filters, each leading into the explorer or `Okolí adresy`. Keep it short and keep its sentences generated from the data. Do not fold it into the explorer screen, and do not move explorer-only analyses (forecast, ZSJ, yearly change distribution) onto it.
 - Preserve the editorial serif/sans pairing, warm paper background, Prague red, deep teal, thin rules, direct chart labels, and low-card visual hierarchy.
 

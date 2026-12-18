@@ -90,6 +90,23 @@ table shows the citywide top five. An explicit selection lists all selected
 districts with spaces in the displayed month. The forecast shows one district
 at a time.
 
+### Geographic selection
+
+In `Vývoj a srovnání`, choose districts, then search for localities (ZSJ) by
+name or code and parking sections by code or locality. Each selection is
+optional. Shared links and `GET /api/explorer` accept repeated `district`,
+`zsj` and `section` parameters. Values within one filter are combined with OR,
+and the filters intersect. Codes are strings, including leading zeros.
+`options.places` lists [district, ZSJ code, locality name, section code] for
+the period and zone types, before restricting the results to the chosen places
+or to sections present throughout the period.
+
+The `Mapa` tab (`view=map`) uses the same selection as charts and the table.
+Click an area or section to toggle it. Neighbouring choices stay visible.
+`GET /api/explorer/map/localities` and `GET /api/explorer/map/sections`
+return current GeoJSON geometries keyed by code. Historical sections without
+a current outline remain selectable from the list.
+
 ### Locality comparisons
 
 `/api/explorer` groups sections by the text identifier `kod_zsj` after applying
@@ -106,7 +123,7 @@ use 0, 100 or 200 spaces. The explorer URL stores non-default choices in
 Select a locality label, chart point or locality in the address table to open
 its map. The address table also links directly to individual section shapes.
 `GET /api/localities/{code}` accepts an optional observation date (`at`, month end)
-and the explorer's `start`, `end`, `district`, `zone_type` and `same_zones` filters.
+and the explorer's `start`, `end`, `district`, `zsj`, `section`, `zone_type` and `same_zones` filters.
 The map uses the same section selection as the figures. From the address table
 it shows the entire locality, independent of the radius. Historical counts
 use current outlines. Sections missing from the current snapshot still count

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   DEFAULT_FILTERS,
+  changeSelection, placeChoices,
   defaultFiltersFor,
   initialStateFromSearch,
   minimumFromSearch,
@@ -19,6 +20,8 @@ test("shareable state round-trips filters, view, and metric", () => {
     end: "2025-12-31",
     castDne: ["noc"],
     districts: ["P07"],
+    localities: ["001234"],
+    sections: ["P7-0010", "P7-0011"],
     zoneTypes: ["RES", "MIX"],
     sameZones: true,
   };
@@ -77,4 +80,19 @@ test("districts survive a shared link and are sent together to the API", () => {
   const restored = initialStateFromSearch(search).filters;
   assert.deepEqual(restored.districts, districts);
   assert.deepEqual(new URLSearchParams(queryFor(restored)).getAll("district"), districts);
+});
+
+test("map and geographic filters survive sharing and respect district borders", () => {
+  const places = [["P01", "001", "Centrum", "A"], ["P02", "001", "Centrum", "B"], ["P02", "002", "Jih", "C"]];
+  const filters = { ...DEFAULT_FILTERS, localities: ["001"], sections: ["A", "B"] };
+  const state = initialStateFromSearch(stateToSearch(filters, "map", "pressure"));
+  assert.equal(state.view, "map");
+  assert.deepEqual(state.filters, filters);
+  const query = new URLSearchParams(queryFor(filters));
+  assert.deepEqual(query.getAll("section"), ["A", "B"]);
+  assert.deepEqual(query.getAll("zsj"), ["001"]);
+  const narrowed = changeSelection(filters, "districts", ["P02"], places);
+  assert.deepEqual(narrowed.sections, ["B"]);
+  assert.deepEqual([...placeChoices(places, ["P02"], ["001"]).sections.keys()], ["B"]);
+  assert.deepEqual(changeSelection(narrowed, "localities", ["002"], places).sections, []);
 });
